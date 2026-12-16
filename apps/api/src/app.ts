@@ -14,6 +14,7 @@ import { authRoutes } from './routes/auth.js';
 import { meRoutes } from './routes/me.js';
 import { publicRoutes } from './routes/public.js';
 import { webhookRoutes } from './routes/webhooks.js';
+import { imageRoutes } from './routes/images.js';
 
 export interface Deps {
   cfg: Config; db: Db; redis: Redis; notifyQueue: Queue<NotifyJob>;
@@ -70,6 +71,7 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
     await api.register((i) => meRoutes(i, deps));
     await api.register((i) => publicRoutes(i, deps));
     await api.register((i) => webhookRoutes(i, deps));
+    await api.register((i) => imageRoutes(i, deps));
   }, { prefix: '/api/v1' });
 
   return app;
