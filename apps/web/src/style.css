@@ -46,8 +46,8 @@ small { color: var(--ink-2); }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 24px; max-width: 1120px; margin: 0 auto; }
 .top nav { display: flex; gap: 18px; align-items: center; font-weight: 600; }
 .top nav a:not(.btn) { text-decoration: none; }
-.logo { font: 700 22px/1 var(--display); color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
-.logo i { width: 26px; height: 26px; border-radius: 7px; background: var(--saffron) var(--ornament) center/44px no-repeat; display: inline-block; }
+.logo { display: inline-flex; align-items: center; }
+.logo img { height: 32px; width: auto; }
 
 /* Landing */
 .hero { max-width: 1120px; margin: 24px auto 0; padding: 0 24px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
