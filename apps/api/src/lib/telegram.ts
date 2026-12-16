@@ -8,6 +8,8 @@ export interface TelegramClient {
   answerCallback(callbackId: string, text: string): Promise<void>;
   setWebhook(url: string, secret: string): Promise<void>;
   configureProfile(): Promise<void>;
+  /** Replaces an order message with its final text and removes the buttons. */
+  closeOrderMessage(chatId: number, messageId: number, text: string): Promise<void>;
 }
 
 export const BOT_HELP = [
@@ -48,6 +50,9 @@ export function createTelegram(cfg: Config): TelegramClient {
     async setWebhook(url, secret) {
       await call('setWebhook', { url, secret_token: secret, allowed_updates: ['message', 'callback_query'] });
     },
+    async closeOrderMessage(chatId, messageId, text) {
+      await call('editMessageText', { chat_id: chatId, message_id: messageId, text, reply_markup: { inline_keyboard: [] } });
+    },
     async configureProfile() {
       await call('setMyCommands', { commands: [
         { command: 'start', description: 'Начать / подключить витрину' },
@@ -67,6 +72,9 @@ const mockTelegram: TelegramClient = {
   async answerCallback() {},
   async setWebhook() {},
   async configureProfile() {},
+  async closeOrderMessage(chatId, _messageId, text) {
+    mockTelegramOutbox.push({ chatId, text });
+  },
 };
 
 export function escapeHtml(s: string): string {

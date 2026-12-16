@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { verifyStripeSignature } from '../lib/stripe.js';
 import { BOT_HELP } from '../lib/telegram.js';
-import { setOrderStatus } from '../lib/orders.js';
+import { decideOrder, type DecisionResult } from '../lib/orders.js';
 import type { Deps } from '../app.js';
 
 function safeEqual(a: string, b: string): boolean {
@@ -17,7 +17,7 @@ async function firstDelivery(deps: Deps, provider: string, eventId: string): Pro
 }
 
 interface StripeEvent { id: string; type: string; data: { object: { id: string; metadata?: { order_token?: string }; payment_status?: string } } }
-interface TgUpdate { update_id: number; message?: { chat: { id: number }; text?: string }; callback_query?: { id: string; data?: string; message?: { chat: { id: number } } } }
+interface TgUpdate { update_id: number; message?: { chat: { id: number }; text?: string }; callback_query?: { id: string; data?: string; message?: { chat: { id: number }; message_id?: number; text?: string } } }
 
 async function handleStart(deps: Deps, update: TgUpdate): Promise<void> {
   const text = (update.message?.text ?? '').trim();
@@ -32,16 +32,29 @@ async function handleStart(deps: Deps, update: TgUpdate): Promise<void> {
   await deps.telegram.sendMessage(update.message.chat.id, r.rowCount ? '✅ Docan подключён. Сюда будут приходить заказы.' : 'Ссылка устарела. Откройте её заново из кабинета Docan.');
 }
 
+/** Only the chat linked to the order's seller can decide it. */
+async function decideFromChat(deps: Deps, chatId: number, orderId: string, status: 'accepted' | 'declined'): Promise<DecisionResult> {
+  const seller = await deps.db.query<{ id: string }>('SELECT id FROM seller WHERE telegram_chat_id = $1', [chatId]);
+  const sellerId = seller.rows[0]?.id;
+  return sellerId ? decideOrder(deps.db, sellerId, orderId, status) : { error: 'not_found' };
+}
+
 /** Accept/decline buttons: only the chat linked to the order's seller can change it. */
 async function handleOrderButton(deps: Deps, update: TgUpdate): Promise<void> {
   const cb = update.callback_query;
   const match = cb?.data?.match(/^(acc|dec):(\d+)$/);
   if (!cb || !match || !cb.message) return;
-  const seller = await deps.db.query<{ id: string }>('SELECT id FROM seller WHERE telegram_chat_id = $1', [cb.message.chat.id]);
-  const sellerId = seller.rows[0]?.id;
-  const o = sellerId ? await setOrderStatus(deps.db, sellerId, match[2]!, match[1] === 'acc' ? 'accepted' : 'declined') : null;
-  const label = !o ? 'Заказ не найден' : o.status === 'accepted' ? 'Заказ принят' : 'Заказ отклонён';
-  await deps.telegram.answerCallback(cb.id, label);
+  const res = await decideFromChat(deps, cb.message.chat.id, match[2]!, match[1] === 'acc' ? 'accepted' : 'declined');
+  if ('error' in res) {
+    await deps.telegram.answerCallback(cb.id, res.error === 'already_decided' ? 'Заказ уже обработан' : 'Заказ не найден');
+    return;
+  }
+  const outcome = res.order.status === 'accepted' ? '✅ Принят' : '❌ Отклонён';
+  await deps.telegram.answerCallback(cb.id, outcome);
+  if (cb.message.message_id) {
+    // Remove the buttons so the decision cannot be pressed again.
+    await deps.telegram.closeOrderMessage(cb.message.chat.id, cb.message.message_id, `${cb.message.text ?? `Заказ #${res.order.id}`}\n\n${outcome}`);
+  }
 }
 
 export async function webhookRoutes(app: FastifyInstance, deps: Deps) {

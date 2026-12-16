@@ -151,7 +151,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept or decline own order */
+        /** Accept or decline own new order (final) */
         post: operations["setOrderStatus"];
         delete?: never;
         options?: never;
@@ -826,6 +826,15 @@ export interface operations {
             };
             /** @description Error */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Order already decided (decisions are final) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -77,6 +77,9 @@ describe('orders', () => {
     expect(hijack.statusCode).toBe(404);
     const ok = await app.inject({ method: 'POST', url: `/api/v1/me/orders/${id}/status`, headers: { cookie: alice }, payload: { status: 'accepted' } });
     expect(ok.json().status).toBe('accepted');
+    // regression #31: dashboard cannot flip a decided order either
+    const flip = await app.inject({ method: 'POST', url: `/api/v1/me/orders/${id}/status`, headers: { cookie: alice }, payload: { status: 'declined' } });
+    expect(flip.statusCode).toBe(409);
   });
 });
 
@@ -100,6 +103,9 @@ describe('telegram', () => {
     expect(mockTelegramOutbox.at(-1)?.text).not.toContain('<script');
 
     await send({ update_id: 11, callback_query: { id: 'cb1', data: `acc:${id}`, message: { chat: { id: 555 } } } });
+    expect((await app.inject({ url: `/api/v1/public/orders/${o.json().token}` })).json().status).toBe('accepted');
+    // regression #31: the decision is final, a second press cannot flip it
+    await send({ update_id: 13, callback_query: { id: 'cb3', data: `dec:${id}`, message: { chat: { id: 555 }, message_id: 77 } } });
     expect((await app.inject({ url: `/api/v1/public/orders/${o.json().token}` })).json().status).toBe('accepted');
     // a stranger's chat cannot accept alice's orders
     await send({ update_id: 12, callback_query: { id: 'cb2', data: `dec:${id}`, message: { chat: { id: 999 } } } });
