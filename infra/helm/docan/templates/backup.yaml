@@ -1,0 +1,32 @@
+# Daily logical backup to a PVC (restore drill: docs/infra/backup-restore-drill.md).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: {{ .Release.Name }}-backups }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 2Gi } } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: {{ .Release.Name }}-pg-backup }
+spec:
+  schedule: "0 21 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext: { runAsNonRoot: true, runAsUser: 26, fsGroup: 26 }
+          containers:
+            - name: dump
+              image: ghcr.io/cloudnative-pg/postgresql:16
+              command: ["sh", "-c", "pg_dump -Fc -f /backups/app-$(date +%Y%m%d-%H%M).dump && ls -1t /backups/*.dump | tail -n +8 | xargs -r rm"]
+              env:
+                - { name: PGHOST, value: {{ .Release.Name }}-pg-rw }
+                - { name: PGDATABASE, value: app }
+                - name: PGUSER
+                  valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-pg-app, key: username } }
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-pg-app, key: password } }
+              volumeMounts: [{ name: backups, mountPath: /backups }]
+          volumes: [{ name: backups, persistentVolumeClaim: { claimName: {{ .Release.Name }}-backups } }]

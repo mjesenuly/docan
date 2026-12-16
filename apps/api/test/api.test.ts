@@ -1,0 +1,133 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import type { Deps } from '../src/app.js';
+import { setup, signup, teardown } from './helpers.js';
+import { handleNotify } from '../src/notify.js';
+import { mockTelegramOutbox } from '../src/lib/telegram.js';
+import { signStripePayload } from '../src/lib/stripe.js';
+
+let app: FastifyInstance; let deps: Deps; let alice: string; let bob: string; let productId: string;
+
+beforeAll(async () => {
+  ({ app, deps } = await setup());
+  alice = await signup(app, 'alice_shop');
+  bob = await signup(app, 'bob_shop');
+  const p = await app.inject({ method: 'POST', url: '/api/v1/me/products', headers: { cookie: alice }, payload: { title: 'Торт Наполеон', priceKzt: 12000 } });
+  productId = p.json().id;
+});
+afterAll(() => teardown(app, deps));
+
+const order = (key: string) => app.inject({ method: 'POST', url: '/api/v1/public/shops/alice_shop/orders', headers: { 'idempotency-key': key },
+  payload: { productId, buyerName: 'Айгерим', buyerPhone: '+7 701 000 00 00', quantity: 2 } });
+
+describe('auth', () => {
+  it('rejects duplicate handles and bad logins, requires session for /me', async () => {
+    const dup = await app.inject({ method: 'POST', url: '/api/v1/auth/signup', payload: { email: 'x@example.com', password: 'password123', handle: 'alice_shop' } });
+    expect(dup.statusCode).toBe(409);
+    const bad = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'alice_shop@example.com', password: 'wrong-pass' } });
+    expect(bad.statusCode).toBe(401);
+    expect((await app.inject({ url: '/api/v1/me' })).statusCode).toBe(401);
+    expect((await app.inject({ url: '/api/v1/me', headers: { cookie: alice } })).json().handle).toBe('alice_shop');
+  });
+});
+
+describe('public shop', () => {
+  it('serves from cache on the second read and invalidates on edit', async () => {
+    const first = await app.inject({ url: '/api/v1/public/shops/alice_shop' });
+    expect(first.headers['x-cache']).toBe('MISS');
+    expect(first.json().products).toHaveLength(1);
+    expect((await app.inject({ url: '/api/v1/public/shops/alice_shop' })).headers['x-cache']).toBe('HIT');
+    await app.inject({ method: 'PATCH', url: '/api/v1/me', headers: { cookie: alice }, payload: { bio: 'Домашние торты' } });
+    const after = await app.inject({ url: '/api/v1/public/shops/alice_shop' });
+    expect(after.headers['x-cache']).toBe('MISS');
+    expect(after.json().bio).toBe('Домашние торты');
+  });
+
+  it('404s for unknown shops and does not leak private fields', async () => {
+    expect((await app.inject({ url: '/api/v1/public/shops/nobody' })).statusCode).toBe(404);
+    const body = (await app.inject({ url: '/api/v1/public/shops/alice_shop' })).body;
+    expect(body).not.toContain('@example.com');
+    expect(body).not.toContain('password');
+  });
+});
+
+describe('orders', () => {
+  it('double tap with the same idempotency key creates exactly one order', async () => {
+    const [a, b] = await Promise.all([order('tap-12345678'), order('tap-12345678')]);
+    expect([a.statusCode, b.statusCode].sort()).toEqual([200, 201]);
+    expect(a.json().token).toBe(b.json().token);
+    expect(a.json().amountKzt).toBe(24000);
+    const n = await deps.db.query('SELECT count(*)::int AS n FROM orders WHERE public_token = $1', [a.json().token]);
+    expect(n.rows[0].n).toBe(1);
+  });
+
+  it('requires an idempotency key and validates input', async () => {
+    const r = await app.inject({ method: 'POST', url: '/api/v1/public/shops/alice_shop/orders', payload: { productId, buyerName: 'A', buyerPhone: '+77010000000', quantity: 1 } });
+    expect(r.statusCode).toBe(400);
+    const bad = await app.inject({ method: 'POST', url: '/api/v1/public/shops/alice_shop/orders', headers: { 'idempotency-key': 'k-87654321' },
+      payload: { productId, buyerName: 'A', buyerPhone: '<script>', quantity: 0 } });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it('blocks IDOR: bob cannot see or change alice orders', async () => {
+    const o = await order('idor-12345678');
+    const id = (await deps.db.query('SELECT id FROM orders WHERE public_token = $1', [o.json().token])).rows[0].id;
+    expect((await app.inject({ url: '/api/v1/me/orders', headers: { cookie: bob } })).json()).toHaveLength(0);
+    const hijack = await app.inject({ method: 'POST', url: `/api/v1/me/orders/${id}/status`, headers: { cookie: bob }, payload: { status: 'declined' } });
+    expect(hijack.statusCode).toBe(404);
+    const ok = await app.inject({ method: 'POST', url: `/api/v1/me/orders/${id}/status`, headers: { cookie: alice }, payload: { status: 'accepted' } });
+    expect(ok.json().status).toBe('accepted');
+  });
+});
+
+describe('telegram', () => {
+  it('links a chat via /start token, notifies on new order and accepts via button', async () => {
+    const link = await app.inject({ method: 'POST', url: '/api/v1/me/telegram-link', headers: { cookie: alice } });
+    const token = new URL(link.json().url).searchParams.get('start');
+    const unauth = await app.inject({ method: 'POST', url: '/api/v1/webhooks/telegram', payload: { update_id: 1 } });
+    expect(unauth.statusCode).toBe(401);
+    const send = (payload: object) => app.inject({ method: 'POST', url: '/api/v1/webhooks/telegram', headers: { 'x-telegram-bot-api-secret-token': 'tg-secret' }, payload });
+    await send({ update_id: 10, message: { chat: { id: 555 }, text: `/start ${token}` } });
+    expect((await app.inject({ url: '/api/v1/me', headers: { cookie: alice } })).json().telegramConnected).toBe(true);
+
+    const o = await order('tg-12345678');
+    const id = (await deps.db.query('SELECT id FROM orders WHERE public_token = $1', [o.json().token])).rows[0].id;
+    expect(await handleNotify(deps, { kind: 'new-order', orderId: id })).toBe('sent');
+    expect(mockTelegramOutbox.at(-1)?.text).toContain('Новый заказ');
+    expect(mockTelegramOutbox.at(-1)?.text).not.toContain('<script');
+
+    await send({ update_id: 11, callback_query: { id: 'cb1', data: `acc:${id}`, message: { chat: { id: 555 } } } });
+    expect((await app.inject({ url: `/api/v1/public/orders/${o.json().token}` })).json().status).toBe('accepted');
+    // a stranger's chat cannot accept alice's orders
+    await send({ update_id: 12, callback_query: { id: 'cb2', data: `dec:${id}`, message: { chat: { id: 999 } } } });
+    expect((await app.inject({ url: `/api/v1/public/orders/${o.json().token}` })).json().status).toBe('accepted');
+  });
+});
+
+describe('stripe', () => {
+  it('creates checkout, rejects unsigned webhooks and ignores duplicate deliveries', async () => {
+    const o = await order('pay-12345678');
+    const token = o.json().token;
+    const co = await app.inject({ method: 'POST', url: `/api/v1/public/orders/${token}/checkout` });
+    expect(co.json().url).toContain(token);
+    const event = JSON.stringify({ id: 'evt_1', type: 'checkout.session.completed', data: { object: { id: `cs_mock_${token}`, payment_status: 'paid', metadata: { order_token: token } } } });
+    const unsigned = await app.inject({ method: 'POST', url: '/api/v1/webhooks/stripe', headers: { 'content-type': 'application/json' }, payload: event });
+    expect(unsigned.statusCode).toBe(400);
+    const deliver = () => app.inject({ method: 'POST', url: '/api/v1/webhooks/stripe', headers: { 'content-type': 'application/json', 'stripe-signature': signStripePayload(event, 'whsec_test') }, payload: event });
+    expect((await deliver()).json().duplicate).toBeUndefined();
+    expect((await deliver()).json().duplicate).toBe(true);
+    expect((await app.inject({ url: `/api/v1/public/orders/${token}` })).json().status).toBe('paid');
+    expect((await app.inject({ method: 'POST', url: `/api/v1/public/orders/${token}/checkout` })).statusCode).toBe(409);
+  });
+});
+
+describe('ai + clicks + stats', () => {
+  it('describes own products only, counts clicks', async () => {
+    const d = await app.inject({ method: 'POST', url: `/api/v1/me/products/${productId}/describe`, headers: { cookie: alice }, payload: {} });
+    expect(d.json().text).toContain('Торт');
+    expect((await app.inject({ method: 'POST', url: `/api/v1/me/products/${productId}/describe`, headers: { cookie: bob }, payload: {} })).statusCode).toBe(404);
+    await app.inject({ method: 'POST', url: '/api/v1/public/shops/alice_shop/clicks', payload: { target: `product:${productId}`, utmSource: 'instagram' } });
+    const stats = await app.inject({ url: '/api/v1/me/stats', headers: { cookie: alice } });
+    expect(stats.json().clicks7d).toBe(1);
+  });
+});

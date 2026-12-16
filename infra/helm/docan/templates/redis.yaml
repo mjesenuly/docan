@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-redis
+  labels:
+    {{- include "docan.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: {{ .Release.Name }}-redis } }
+  template:
+    metadata: { labels: { app: {{ .Release.Name }}-redis } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 999, fsGroup: 999 }
+      containers:
+        - name: redis
+          image: redis:7.4-alpine
+          args: ["--appendonly", "yes", "--maxmemory", "200mb", "--maxmemory-policy", "noeviction"]
+          ports: [{ containerPort: 6379, name: redis }]
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          resources: {{- toYaml .Values.redis.resources | nindent 12 }}
+          startupProbe: { exec: { command: [redis-cli, ping] }, periodSeconds: 2, failureThreshold: 15 }
+          livenessProbe: { exec: { command: [redis-cli, ping] }, periodSeconds: 10 }
+          readinessProbe: { exec: { command: [redis-cli, ping] }, periodSeconds: 5 }
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: {{ .Release.Name }}-redis } }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: {{ .Release.Name }}-redis }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: {{ .Release.Name }}-redis }
+spec: { selector: { app: {{ .Release.Name }}-redis }, ports: [{ port: 6379, targetPort: redis }] }

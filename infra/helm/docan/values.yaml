@@ -1,0 +1,45 @@
+image:
+  registry: ghcr.io/mjesenuly
+  tag: latest
+  pullPolicy: IfNotPresent
+
+hosts:
+  web: [docan.kz, app.docan.kz]
+  api: api.docan.kz
+tlsSecret: docan-tls
+
+# Secret with SESSION_SECRET, TELEGRAM_*, STRIPE_*, GEMINI_API_KEY. Created out-of-band, never in Git.
+appSecret: docan-secrets
+externalMode: live
+publicWebUrl: https://docan.kz
+
+rateLimit:
+  rps: 20
+  burstMultiplier: 5
+  connections: 50
+  # CIDRs exempt from per-IP limits (load-test generators only).
+  whitelist: ""
+
+api:
+  replicas: 2
+  resources: { requests: { cpu: 150m, memory: 192Mi }, limits: { cpu: "1", memory: 512Mi } }
+  hpa: { min: 2, max: 6, cpu: 70 }
+  dbPoolMax: 10
+worker:
+  replicas: 1
+  resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { cpu: 500m, memory: 256Mi } }
+web:
+  replicas: 2
+  resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { cpu: 300m, memory: 128Mi } }
+  hpa: { min: 2, max: 4, cpu: 70 }
+
+postgres:
+  instances: 1
+  storage: 5Gi
+  resources: { requests: { cpu: 200m, memory: 512Mi }, limits: { cpu: "1", memory: 1Gi } }
+  pooler: { instances: 1, maxClientConn: 1000, defaultPoolSize: 20 }
+redis:
+  resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
+
+otel:
+  endpoint: http://otel-lgtm.observability.svc.cluster.local:4318

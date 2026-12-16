@@ -1,0 +1,62 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { CircuitBreaker, fetchJson, guarded } from './resilience.js';
+import type { Config } from '../config.js';
+
+export interface CheckoutInput { orderToken: string; title: string; amountKzt: number; idempotencyKey: string }
+export interface StripeClient { createCheckout(input: CheckoutInput): Promise<{ id: string; url: string }> }
+
+export const stripeBreaker = new CircuitBreaker('stripe', { failureThreshold: 5, resetAfterMs: 30_000 });
+
+export function createStripe(cfg: Config): StripeClient {
+  if (cfg.externalMode === 'mock' || !cfg.stripeSecretKey) {
+    return {
+      async createCheckout(i) {
+        return { id: `cs_mock_${i.orderToken}`, url: `${cfg.publicWebUrl}/order/${i.orderToken}?mock_paid=1` };
+      },
+    };
+  }
+  return {
+    createCheckout(i) {
+      const form = new URLSearchParams({
+        mode: 'payment',
+        success_url: `${cfg.publicWebUrl}/order/${i.orderToken}?paid=1`,
+        cancel_url: `${cfg.publicWebUrl}/order/${i.orderToken}`,
+        'line_items[0][quantity]': '1',
+        'line_items[0][price_data][currency]': 'kzt',
+        // KZT is a two-decimal currency in Stripe: amount in tiyn.
+        'line_items[0][price_data][unit_amount]': String(i.amountKzt * 100),
+        'line_items[0][price_data][product_data][name]': i.title,
+        'metadata[order_token]': i.orderToken,
+      });
+      return guarded(stripeBreaker, () =>
+        fetchJson<{ id: string; url: string }>('https://api.stripe.com/v1/checkout/sessions', {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${cfg.stripeSecretKey}`,
+            'content-type': 'application/x-www-form-urlencoded',
+            'idempotency-key': i.idempotencyKey,
+          },
+          body: form,
+          timeoutMs: 8_000,
+        }),
+      );
+    },
+  };
+}
+
+/** Verifies a Stripe-Signature header (t=..., v1=...) against the raw body. */
+export function verifyStripeSignature(rawBody: string, header: string | undefined, secret: string, toleranceSec = 300, nowSec = Math.floor(Date.now() / 1000)): boolean {
+  if (!header || !secret) return false;
+  const parts = Object.fromEntries(header.split(',').map((p) => p.split('=') as [string, string]));
+  const t = Number(parts.t);
+  const v1 = parts.v1;
+  if (!t || !v1 || Math.abs(nowSec - t) > toleranceSec) return false;
+  const expected = createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex');
+  const a = Buffer.from(expected, 'hex');
+  const b = Buffer.from(v1, 'hex');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function signStripePayload(rawBody: string, secret: string, t = Math.floor(Date.now() / 1000)): string {
+  return `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex')}`;
+}

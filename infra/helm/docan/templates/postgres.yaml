@@ -1,0 +1,28 @@
+# CloudNativePG: managed Postgres with PgBouncer in transaction mode in front of it.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: { name: {{ .Release.Name }}-pg }
+spec:
+  instances: {{ .Values.postgres.instances }}
+  storage: { size: {{ .Values.postgres.storage }} }
+  resources: {{- toYaml .Values.postgres.resources | nindent 4 }}
+  bootstrap: { initdb: { database: app, owner: app } }
+  postgresql:
+    parameters:
+      max_connections: "100"
+      shared_buffers: 128MB
+      log_min_duration_statement: "250"
+  monitoring: { enablePodMonitor: false }
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata: { name: {{ .Release.Name }}-pooler }
+spec:
+  cluster: { name: {{ .Release.Name }}-pg }
+  instances: {{ .Values.postgres.pooler.instances }}
+  type: rw
+  pgbouncer:
+    poolMode: transaction
+    parameters:
+      max_client_conn: {{ .Values.postgres.pooler.maxClientConn | quote }}
+      default_pool_size: {{ .Values.postgres.pooler.defaultPoolSize | quote }}

@@ -1,0 +1,74 @@
+name: Build and deploy
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read, packages: write }
+concurrency: { group: deploy, cancel-in-progress: false }
+
+env:
+  REGISTRY: ghcr.io/mjesenuly
+  TAG: ${{ github.sha }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy: { matrix: { app: [api, web] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/docan-${{ matrix.app }}:${{ env.TAG }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+      - name: Image vulnerability scan (block CRITICAL)
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: ${{ env.REGISTRY }}/docan-${{ matrix.app }}:${{ env.TAG }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+  deploy-dev:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: dev, url: "https://dev.docan.kz" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Helm upgrade on cluster (atomic = auto rollback on failed readiness)
+        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}", GHCR_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          install -m 600 /dev/null ~/key && printf '%s\n' "$SSH_KEY" > ~/key
+          mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          tar czf - infra/helm/docan | ssh -i ~/key deploy@"$HOST" "rm -rf chart && mkdir chart && tar xzf - -C chart"
+          # Short-lived pull credential for GHCR, refreshed on every deploy (images are cached on the node afterwards).
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/key deploy@"$HOST" "kubectl -n docan-dev create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=${{ github.actor }} --docker-password=\$(cat) --dry-run=client -o yaml | kubectl apply -f -"
+          ssh -i ~/key deploy@"$HOST" "helm upgrade --install docan chart/infra/helm/docan -n docan-dev -f chart/infra/helm/docan/values-dev.yaml --set image.tag=$TAG --atomic --timeout 10m"
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 30); do curl -fsS https://dev.docan.kz/api/v1/public/shops/docan -o /dev/null -w '%{http_code}\n' && exit 0 || sleep 10; done
+          curl -fsS https://dev.docan.kz/ > /dev/null
+
+  deploy-prod:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    # Human approval gate: the "production" environment requires a reviewer in repo settings.
+    environment: { name: production, url: "https://docan.kz" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Helm upgrade prod (atomic rollback)
+        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}", GHCR_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          install -m 600 /dev/null ~/key && printf '%s\n' "$SSH_KEY" > ~/key
+          mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          tar czf - infra/helm/docan | ssh -i ~/key deploy@"$HOST" "rm -rf chart-prod && mkdir chart-prod && tar xzf - -C chart-prod"
+          # Short-lived pull credential for GHCR, refreshed on every deploy (images are cached on the node afterwards).
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/key deploy@"$HOST" "kubectl -n docan-prod create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=${{ github.actor }} --docker-password=\$(cat) --dry-run=client -o yaml | kubectl apply -f -"
+          ssh -i ~/key deploy@"$HOST" "helm upgrade --install docan chart-prod/infra/helm/docan -n docan-prod -f chart-prod/infra/helm/docan/values.yaml --set image.tag=$TAG --atomic --timeout 10m"
+      - name: Post-deploy check
+        run: curl -fsS https://docan.kz/api/v1/public/shops/docan -o /dev/null

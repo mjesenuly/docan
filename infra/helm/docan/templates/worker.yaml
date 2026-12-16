@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-worker
+  labels:
+    {{- include "docan.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector: { matchLabels: { app: {{ .Release.Name }}-worker } }
+  template:
+    metadata: { labels: { app: {{ .Release.Name }}-worker } }
+    spec:
+      imagePullSecrets: [{ name: ghcr }]
+      {{- include "docan.podSecurity" . | nindent 6 }}
+      containers:
+        - name: worker
+          image: "{{ .Values.image.registry }}/docan-api:{{ .Values.image.tag }}"
+          command: ["node", "--import", "./dist/telemetry.js", "dist/worker.js"]
+          env:
+            {{- include "docan.env" . | nindent 12 }}
+            - { name: OTEL_SERVICE_NAME, value: docan-worker }
+          {{- include "docan.secretEnv" . | nindent 10 }}
+          {{- include "docan.containerSecurity" . | nindent 10 }}
+          resources: {{- toYaml .Values.worker.resources | nindent 12 }}
+          startupProbe: { exec: { command: ["node", "-e", "process.exit(0)"] }, periodSeconds: 5, failureThreshold: 6 }
+          livenessProbe: { exec: { command: ["sh", "-c", "kill -0 1"] }, periodSeconds: 20 }
+          readinessProbe: { exec: { command: ["sh", "-c", "kill -0 1"] }, periodSeconds: 20 }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: {{ .Release.Name }}-worker }
+spec: { maxUnavailable: 1, selector: { matchLabels: { app: {{ .Release.Name }}-worker } } }

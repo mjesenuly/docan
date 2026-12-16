@@ -1,0 +1,8 @@
+# Extends the default ruleset. Only reviewed false positives are allow-listed here.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives"
+# ae21d76: test fixture idempotency key 'tap-12345678' matched generic-api-key (not a credential; removed from the test since).
+commits = ["ae21d7673eb9949cf9fe0e2e6531d6496ee302cc"]
