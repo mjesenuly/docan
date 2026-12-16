@@ -15,7 +15,7 @@ export function productPic(title: string, imageUrl: string | null | undefined, l
   return `<div class="ph t${tint}" aria-hidden="true">${esc(title.trim().slice(0, 1).toUpperCase())}</div>`;
 }
 
-export const LOGO = '<a class="logo" href="/"><i aria-hidden="true"></i>docan</a>';
+export const LOGO = '<a class="logo" href="/" aria-label="Docan, на главную"><img src="/logo.png" alt="docan" width="122" height="32" /></a>';
 
 export const ICON_GRID = '<svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="2"/><rect x="10" y="1" width="7" height="7" rx="2"/><rect x="1" y="10" width="7" height="7" rx="2"/><rect x="10" y="10" width="7" height="7" rx="2"/></svg>';
 export const ICON_LIST = '<svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="4" height="4" rx="1"/><rect x="7" y="3" width="10" height="2" rx="1"/><rect x="1" y="7" width="4" height="4" rx="1"/><rect x="7" y="8" width="10" height="2" rx="1"/><rect x="1" y="12" width="4" height="4" rx="1"/><rect x="7" y="13" width="10" height="2" rx="1"/></svg>';
