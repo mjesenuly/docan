@@ -49,8 +49,8 @@ jobs:
           mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
           tar czf - infra/helm/docan | ssh -i ~/key deploy@"$HOST" "rm -rf chart && mkdir chart && tar xzf - -C chart"
           # Short-lived pull credential for GHCR, refreshed on every deploy (images are cached on the node afterwards).
-          printf '%s' "$GHCR_TOKEN" | ssh -i ~/key deploy@"$HOST" "kubectl -n docan-dev create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=${{ github.actor }} --docker-password=\$(cat) --dry-run=client -o yaml | kubectl apply -f -"
-          ssh -i ~/key deploy@"$HOST" "helm upgrade --install docan chart/infra/helm/docan -n docan-dev -f chart/infra/helm/docan/values-dev.yaml --set image.tag=$TAG --atomic --timeout 10m"
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/key deploy@"$HOST" "KUBECONFIG=/home/deploy/.kube/config kubectl -n docan-dev create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=${{ github.actor }} --docker-password=\$(cat) --dry-run=client -o yaml | kubectl apply -f -"
+          ssh -i ~/key deploy@"$HOST" "KUBECONFIG=/home/deploy/.kube/config helm upgrade --install docan chart/infra/helm/docan -n docan-dev -f chart/infra/helm/docan/values-dev.yaml --set image.tag=$TAG --atomic --timeout 10m"
       - name: Smoke test
         run: |
           for i in $(seq 1 30); do curl -fsS https://dev.docan.kz/api/v1/public/shops/docan -o /dev/null -w '%{http_code}\n' && exit 0 || sleep 10; done
@@ -73,7 +73,7 @@ jobs:
           mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
           tar czf - infra/helm/docan | ssh -i ~/key deploy@"$HOST" "rm -rf chart-prod && mkdir chart-prod && tar xzf - -C chart-prod"
           # Short-lived pull credential for GHCR, refreshed on every deploy (images are cached on the node afterwards).
-          printf '%s' "$GHCR_TOKEN" | ssh -i ~/key deploy@"$HOST" "kubectl -n docan-prod create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=${{ github.actor }} --docker-password=\$(cat) --dry-run=client -o yaml | kubectl apply -f -"
-          ssh -i ~/key deploy@"$HOST" "helm upgrade --install docan chart-prod/infra/helm/docan -n docan-prod -f chart-prod/infra/helm/docan/values.yaml --set image.tag=$TAG --atomic --timeout 10m"
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/key deploy@"$HOST" "KUBECONFIG=/home/deploy/.kube/config kubectl -n docan-prod create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=${{ github.actor }} --docker-password=\$(cat) --dry-run=client -o yaml | kubectl apply -f -"
+          ssh -i ~/key deploy@"$HOST" "KUBECONFIG=/home/deploy/.kube/config helm upgrade --install docan chart-prod/infra/helm/docan -n docan-prod -f chart-prod/infra/helm/docan/values.yaml --set image.tag=$TAG --atomic --timeout 10m"
       - name: Post-deploy check
         run: curl -fsS https://docan.kz/api/v1/public/shops/docan -o /dev/null
