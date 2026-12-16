@@ -1,0 +1,68 @@
+name: CI
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions: { contents: read }
+concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: docan, POSTGRES_PASSWORD: docan, POSTGRES_DB: docan_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U docan" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://docan:docan@localhost:5432/docan_test
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Lint (complexity ceiling 12)
+        run: npm run lint
+      - name: Typecheck (strict)
+        run: npm run typecheck
+      - name: OpenAPI structural check
+        run: node tools/check-contract.mjs
+      - name: Contract drift gate (web types must match openapi.yaml)
+        run: |
+          npm run gen:types
+          git diff --exit-code -- apps/web/src/api-types.ts || (echo "::error::apps/web/src/api-types.ts is out of date. Run npm run gen:types" && exit 1)
+      - name: Unit, integration and API-vs-spec drift tests
+        run: npm test
+      - name: Web build
+        run: npm run build -w apps/web
+      - name: Agent graph journal tests
+        run: python3 -m unittest discover -s agents/graph
+
+  security:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: SAST (semgrep)
+        run: |
+          pipx install semgrep
+          semgrep scan --config p/typescript --config p/nodejs --config p/owasp-top-ten --error --metrics=off apps/
+
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint infra/helm/docan -f infra/helm/docan/values.yaml
+      - run: helm lint infra/helm/docan -f infra/helm/docan/values-dev.yaml
+      - run: helm template docan infra/helm/docan -f infra/helm/docan/values-dev.yaml > /dev/null
