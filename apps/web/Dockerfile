@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:22-alpine AS build
+FROM mirror.gcr.io/library/node:22-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
@@ -9,7 +9,7 @@ COPY apps/web apps/web
 RUN npm run build -w apps/web
 
 # Alpine's own nginx package carries current security patches (Trivy flagged CRITICAL CVEs in the nginx.org-based image).
-FROM alpine:3.23
+FROM mirror.gcr.io/library/alpine:3.23
 RUN apk upgrade --no-cache && apk add --no-cache nginx && rm -f /etc/nginx/http.d/default.conf
 COPY apps/web/nginx-main.conf /etc/nginx/nginx.conf
 COPY apps/web/nginx.conf /etc/nginx/http.d/docan.conf
