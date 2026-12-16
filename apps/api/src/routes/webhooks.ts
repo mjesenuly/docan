@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { verifyStripeSignature } from '../lib/stripe.js';
+import { BOT_HELP } from '../lib/telegram.js';
 import { setOrderStatus } from '../lib/orders.js';
 import type { Deps } from '../app.js';
 
@@ -19,8 +20,13 @@ interface StripeEvent { id: string; type: string; data: { object: { id: string; 
 interface TgUpdate { update_id: number; message?: { chat: { id: number }; text?: string }; callback_query?: { id: string; data?: string; message?: { chat: { id: number } } } }
 
 async function handleStart(deps: Deps, update: TgUpdate): Promise<void> {
-  const text = update.message?.text ?? '';
-  if (!update.message || !text.startsWith('/start ')) return;
+  const text = (update.message?.text ?? '').trim();
+  if (!update.message) return;
+  if (text === '/start' || text === '/help') {
+    await deps.telegram.sendMessage(update.message.chat.id, BOT_HELP);
+    return;
+  }
+  if (!text.startsWith('/start ')) return;
   const r = await deps.db.query('UPDATE seller SET telegram_chat_id = $2, telegram_link_token = NULL WHERE telegram_link_token = $1 RETURNING handle',
     [text.slice(7).trim(), update.message.chat.id]);
   await deps.telegram.sendMessage(update.message.chat.id, r.rowCount ? '✅ Docan подключён. Сюда будут приходить заказы.' : 'Ссылка устарела. Откройте её заново из кабинета Docan.');
