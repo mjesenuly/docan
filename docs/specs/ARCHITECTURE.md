@@ -1,11 +1,11 @@
-# Vitrina architecture
+# Docan architecture
 
 ```mermaid
 flowchart LR
   Buyer --> CF[Cloudflare WAF] --> Ingress[NGINX Ingress]
   Seller --> CF
-  Ingress -->|vitrina.kz| Web[Web: public pages + seller dashboard]
-  Ingress -->|api.vitrina.kz| API
+  Ingress -->|docan.kz| Web[Web: public pages + seller dashboard]
+  Ingress -->|api.docan.kz| API
   Web --> API
   API --> Redis[(Redis: page cache + BullMQ)]
   API --> PgB[PgBouncer] --> PG[(PostgreSQL)]

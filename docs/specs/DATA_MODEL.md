@@ -1,4 +1,4 @@
-# Vitrina data model (PostgreSQL)
+# Docan data model (PostgreSQL)
 
 | Table | Key fields and rules |
 |---|---|
