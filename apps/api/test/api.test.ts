@@ -87,7 +87,10 @@ describe('telegram', () => {
     const unauth = await app.inject({ method: 'POST', url: '/api/v1/webhooks/telegram', payload: { update_id: 1 } });
     expect(unauth.statusCode).toBe(401);
     const send = (payload: object) => app.inject({ method: 'POST', url: '/api/v1/webhooks/telegram', headers: { 'x-telegram-bot-api-secret-token': 'tg-secret' }, payload });
+    await send({ update_id: 9, message: { chat: { id: 555 }, text: '/start' } });
+    expect(mockTelegramOutbox.at(-1)?.text).toContain('Подключить Telegram');
     await send({ update_id: 10, message: { chat: { id: 555 }, text: `/start ${token}` } });
+    expect(mockTelegramOutbox.at(-1)?.text).toContain('подключён');
     expect((await app.inject({ url: '/api/v1/me', headers: { cookie: alice } })).json().telegramConnected).toBe(true);
 
     const o = await order('tg-12345678');

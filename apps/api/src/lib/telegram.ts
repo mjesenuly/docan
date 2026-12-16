@@ -7,7 +7,17 @@ export interface TelegramClient {
   sendMessage(chatId: number, text: string, buttons?: TelegramButton[]): Promise<void>;
   answerCallback(callbackId: string, text: string): Promise<void>;
   setWebhook(url: string, secret: string): Promise<void>;
+  configureProfile(): Promise<void>;
 }
+
+export const BOT_HELP = [
+  '👋 Это бот <b>Docan</b> — сюда приходят заказы с вашей витрины.',
+  '',
+  'Как подключить:',
+  '1. Создайте витрину на https://docan.kz',
+  '2. В кабинете нажмите «Подключить Telegram» — откроется этот бот со специальной ссылкой.',
+  '3. Нажмите «Старт». После этого новые заказы будут приходить сюда с кнопками «Принять» и «Отклонить».',
+].join('\n');
 
 export const telegramBreaker = new CircuitBreaker('telegram', { failureThreshold: 5, resetAfterMs: 30_000 });
 
@@ -38,6 +48,14 @@ export function createTelegram(cfg: Config): TelegramClient {
     async setWebhook(url, secret) {
       await call('setWebhook', { url, secret_token: secret, allowed_updates: ['message', 'callback_query'] });
     },
+    async configureProfile() {
+      await call('setMyCommands', { commands: [
+        { command: 'start', description: 'Начать / подключить витрину' },
+        { command: 'help', description: 'Как это работает' },
+      ] });
+      await call('setMyShortDescription', { short_description: 'Заказы с вашей Docan-витрины — прямо в Telegram.' });
+      await call('setMyDescription', { description: 'Docan — витрина для Instagram-магазина. Покупатель заказывает по ссылке в био, а вам сюда приходит заказ с кнопками «Принять» и «Отклонить». Подключение — из кабинета на docan.kz.' });
+    },
   };
 }
 
@@ -48,6 +66,7 @@ const mockTelegram: TelegramClient = {
   },
   async answerCallback() {},
   async setWebhook() {},
+  async configureProfile() {},
 };
 
 export function escapeHtml(s: string): string {
