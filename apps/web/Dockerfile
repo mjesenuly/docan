@@ -8,11 +8,13 @@ RUN npm ci --workspace apps/web --include-workspace-root=false
 COPY apps/web apps/web
 RUN npm run build -w apps/web
 
-FROM nginxinc/nginx-unprivileged:1.28-alpine
-# Pull patched OS packages (Trivy flagged CRITICAL CVEs in openssl, brotli and nginx in the base layer).
-USER root
-RUN apk upgrade --no-cache
-USER 101
-COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+# Alpine's own nginx package carries current security patches (Trivy flagged CRITICAL CVEs in the nginx.org-based image).
+FROM alpine:3.23
+RUN apk upgrade --no-cache && apk add --no-cache nginx && rm -f /etc/nginx/http.d/default.conf
+COPY apps/web/nginx-main.conf /etc/nginx/nginx.conf
+COPY apps/web/nginx.conf /etc/nginx/http.d/docan.conf
 COPY --from=build /src/apps/web/dist /usr/share/nginx/html
+# Numeric UID so Kubernetes can enforce runAsNonRoot.
+USER 100:101
 EXPOSE 8080
+CMD ["nginx", "-e", "/dev/stderr", "-g", "daemon off;"]
