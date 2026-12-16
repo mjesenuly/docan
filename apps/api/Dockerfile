@@ -9,7 +9,7 @@ COPY apps/api apps/api
 RUN npm run build -w apps/api && npm prune --omit=dev --workspace apps/api
 
 FROM node:22-alpine
-RUN apk upgrade --no-cache
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /src/node_modules ./node_modules
