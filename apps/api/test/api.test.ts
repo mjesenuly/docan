@@ -57,7 +57,7 @@ describe('orders', () => {
     expect([a.statusCode, b.statusCode].sort()).toEqual([200, 201]);
     expect(a.json().token).toBe(b.json().token);
     expect(a.json().amountKzt).toBe(24000);
-    const n = await deps.db.query("SELECT count(*)::int AS n FROM orders WHERE idempotency_key = 'tap-12345678'");
+    const n = await deps.db.query('SELECT count(*)::int AS n FROM orders WHERE public_token = $1', [a.json().token]);
     expect(n.rows[0].n).toBe(1);
   });
 

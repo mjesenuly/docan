@@ -1,6 +1,9 @@
 apiVersion: apps/v1
 kind: Deployment
-metadata: { name: {{ .Release.Name }}-api, labels: {{- include "docan.labels" . | nindent 4 }} }
+metadata:
+  name: {{ .Release.Name }}-api
+  labels:
+    {{- include "docan.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.api.replicas }}
   revisionHistoryLimit: 5
