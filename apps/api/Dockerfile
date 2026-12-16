@@ -14,6 +14,6 @@ WORKDIR /app
 COPY --from=build --chown=node:node /src/node_modules ./node_modules
 COPY --from=build --chown=node:node /src/apps/api/dist ./dist
 COPY --from=build --chown=node:node /src/apps/api/package.json ./
-USER node
+USER 1000:1000
 EXPOSE 8080
 CMD ["node", "--import", "./dist/telemetry.js", "dist/server.js"]
