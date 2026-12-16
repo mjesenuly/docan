@@ -139,17 +139,37 @@ describe('telegram multi-shop chat', () => {
 });
 
 describe('stripe', () => {
-  it('creates checkout, rejects unsigned webhooks and ignores duplicate deliveries', async () => {
-    const o = await order('pay-12345678');
-    const token = o.json().token;
+  const tokenToId = async (token: string) => (await deps.db.query('SELECT id FROM orders WHERE public_token = $1', [token])).rows[0].id as string;
+  const accept = async (token: string) => app.inject({ method: 'POST', url: `/api/v1/me/orders/${await tokenToId(token)}/status`, headers: { cookie: alice }, payload: { status: 'accepted' } });
+  const paidEvent = (id: string, token: string) => JSON.stringify({ id, type: 'checkout.session.completed', data: { object: { id: `cs_mock_${token}`, payment_status: 'paid', metadata: { order_token: token } } } });
+  const deliver = (event: string) => app.inject({ method: 'POST', url: '/api/v1/webhooks/stripe', headers: { 'content-type': 'application/json', 'stripe-signature': signStripePayload(event, 'whsec_test') }, payload: event });
+
+  it('regression #50: no checkout before the seller accepts', async () => {
+    const token = (await order('pay-new-1234')).json().token;
+    const co = await app.inject({ method: 'POST', url: `/api/v1/public/orders/${token}/checkout` });
+    expect(co.statusCode).toBe(409);
+    expect(co.json().error).toBe('order_not_accepted');
+  });
+
+  it('regression #50: a payment for a declined order never makes it paid', async () => {
+    const token = (await order('pay-dec-1234')).json().token;
+    await app.inject({ method: 'POST', url: `/api/v1/me/orders/${await tokenToId(token)}/status`, headers: { cookie: alice }, payload: { status: 'declined' } });
+    await deliver(paidEvent('evt_declined', token));
+    expect((await app.inject({ url: `/api/v1/public/orders/${token}` })).json().status).toBe('declined');
+    const p = await deps.db.query('SELECT status FROM payment WHERE stripe_session_id = $1', [`cs_mock_${token}`]);
+    expect(p.rows[0]?.status).toBe('refund_required');
+  });
+
+  it('accepted order: checkout, rejects unsigned webhooks and ignores duplicate deliveries', async () => {
+    const token = (await order('pay-12345678')).json().token;
+    expect((await accept(token)).json().status).toBe('accepted');
     const co = await app.inject({ method: 'POST', url: `/api/v1/public/orders/${token}/checkout` });
     expect(co.json().url).toContain(token);
-    const event = JSON.stringify({ id: 'evt_1', type: 'checkout.session.completed', data: { object: { id: `cs_mock_${token}`, payment_status: 'paid', metadata: { order_token: token } } } });
+    const event = paidEvent('evt_1', token);
     const unsigned = await app.inject({ method: 'POST', url: '/api/v1/webhooks/stripe', headers: { 'content-type': 'application/json' }, payload: event });
     expect(unsigned.statusCode).toBe(400);
-    const deliver = () => app.inject({ method: 'POST', url: '/api/v1/webhooks/stripe', headers: { 'content-type': 'application/json', 'stripe-signature': signStripePayload(event, 'whsec_test') }, payload: event });
-    expect((await deliver()).json().duplicate).toBeUndefined();
-    expect((await deliver()).json().duplicate).toBe(true);
+    expect((await deliver(event)).json().duplicate).toBeUndefined();
+    expect((await deliver(event)).json().duplicate).toBe(true);
     expect((await app.inject({ url: `/api/v1/public/orders/${token}` })).json().status).toBe('paid');
     expect((await app.inject({ method: 'POST', url: `/api/v1/public/orders/${token}/checkout` })).statusCode).toBe(409);
   });

@@ -59,7 +59,8 @@ export async function publicRoutes(app: FastifyInstance, deps: Deps) {
     const r = await db.query<OrderRow>('SELECT o.*, p.title AS product_title FROM orders o JOIN product p ON p.id = o.product_id WHERE o.public_token = $1', [req.params.token]);
     const o = r.rows[0];
     if (!o) return reply.code(404).send({ error: 'not_found' });
-    if (o.status === 'paid' || o.status === 'declined') return reply.code(409).send({ error: 'order_not_payable' });
+    // Pay only after the seller accepts; accepted is final, so a declined order can never reach checkout.
+    if (o.status !== 'accepted') return reply.code(409).send({ error: o.status === 'new' ? 'order_not_accepted' : 'order_not_payable' });
     try {
       const session = await deps.stripe.createCheckout({ orderToken: o.public_token, title: o.product_title ?? 'Docan order', amountKzt: o.amount_kzt, idempotencyKey: `checkout-${o.id}` });
       await db.query('INSERT INTO payment (order_id, stripe_session_id, amount_kzt) VALUES ($1,$2,$3) ON CONFLICT (stripe_session_id) DO NOTHING', [o.id, session.id, o.amount_kzt]);

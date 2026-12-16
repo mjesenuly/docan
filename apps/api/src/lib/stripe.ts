@@ -27,6 +27,8 @@ export function createStripe(cfg: Config): StripeClient {
         'line_items[0][price_data][unit_amount]': String(i.amountKzt * 100),
         'line_items[0][price_data][product_data][name]': i.title,
         'metadata[order_token]': i.orderToken,
+        // Stripe's minimum: the payment page closes after 30 minutes.
+        expires_at: String(Math.floor(Date.now() / 1000) + 30 * 60),
       });
       return guarded(stripeBreaker, () =>
         fetchJson<{ id: string; url: string }>('https://api.stripe.com/v1/checkout/sessions', {

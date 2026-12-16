@@ -58,6 +58,23 @@ async function handleOrderButton(deps: Deps, update: TgUpdate): Promise<void> {
   }
 }
 
+/** Only an accepted order becomes paid. Money for any other state is flagged for refund and the seller is warned. */
+async function recordPayment(deps: Deps, token: string, sessionId: string): Promise<void> {
+  const paid = await deps.db.query<{ id: string }>(`UPDATE orders SET status = 'paid' WHERE public_token = $1 AND status = 'accepted' RETURNING id`, [token]);
+  const paidId = paid.rows[0]?.id;
+  if (paidId) {
+    await deps.db.query(`UPDATE payment SET status = 'paid' WHERE stripe_session_id = $1`, [sessionId]);
+    await deps.notifyQueue.add('order-paid', { kind: 'order-paid', orderId: paidId }, { jobId: `order-paid-${paidId}` });
+    return;
+  }
+  const o = await deps.db.query<{ id: string; amount_kzt: number; status: string }>('SELECT id, amount_kzt, status FROM orders WHERE public_token = $1', [token]);
+  const order = o.rows[0];
+  if (!order || order.status === 'paid') return;
+  await deps.db.query(`INSERT INTO payment (order_id, stripe_session_id, amount_kzt, status) VALUES ($1,$2,$3,'refund_required')
+    ON CONFLICT (stripe_session_id) DO UPDATE SET status = 'refund_required'`, [order.id, sessionId, order.amount_kzt]);
+  await deps.notifyQueue.add('refund-required', { kind: 'refund-required', orderId: order.id }, { jobId: `refund-required-${order.id}` });
+}
+
 export async function webhookRoutes(app: FastifyInstance, deps: Deps) {
   app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => done(null, body));
 
@@ -69,11 +86,7 @@ export async function webhookRoutes(app: FastifyInstance, deps: Deps) {
     const event = JSON.parse(raw) as StripeEvent;
     if (!(await firstDelivery(deps, 'stripe', event.id))) return { received: true, duplicate: true };
     if (event.type === 'checkout.session.completed' && event.data.object.payment_status === 'paid') {
-      const token = event.data.object.metadata?.order_token;
-      const r = await deps.db.query<{ id: string }>(`UPDATE orders SET status = 'paid' WHERE public_token = $1 AND status <> 'paid' RETURNING id`, [token]);
-      await deps.db.query(`UPDATE payment SET status = 'paid' WHERE stripe_session_id = $1`, [event.data.object.id]);
-      const id = r.rows[0]?.id;
-      if (id) await deps.notifyQueue.add('order-paid', { kind: 'order-paid', orderId: id }, { jobId: `order-paid-${id}` });
+      await recordPayment(deps, event.data.object.metadata?.order_token ?? '', event.data.object.id);
     }
     return { received: true };
   });

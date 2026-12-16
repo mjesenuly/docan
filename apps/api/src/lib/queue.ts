@@ -5,7 +5,8 @@ export const NOTIFY_QUEUE = 'notify';
 
 export type NotifyJob =
   | { kind: 'new-order'; orderId: string }
-  | { kind: 'order-paid'; orderId: string };
+  | { kind: 'order-paid'; orderId: string }
+  | { kind: 'refund-required'; orderId: string };
 
 export function createNotifyQueue(connection: Redis): Queue<NotifyJob> {
   return new Queue<NotifyJob>(NOTIFY_QUEUE, {

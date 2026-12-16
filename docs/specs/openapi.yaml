@@ -764,7 +764,7 @@
     "/public/orders/{token}/checkout": {
       "post": {
         "operationId": "createCheckout",
-        "summary": "Stripe Checkout session for an order",
+        "summary": "Stripe Checkout session for an accepted order (409 order_not_accepted before the seller accepts)",
         "parameters": [
           {
             "name": "token",
