@@ -1,16 +1,14 @@
-# Proposed PostgreSQL model
+# Vitrina data model (PostgreSQL)
 
-| Relation | Identity, invariants and access |
+| Table | Key fields and rules |
 |---|---|
-| workspace, membership | Unique (workspace, user). Store workspace role and active status. |
-| channel, channel_member | Channel belongs to one workspace. Unique (channel, user). Membership gates search, events and playback. |
-| thread, message | Each thread belongs to one channel. Store monotonic per-channel event sequence and timestamp. GIN index on full-text vector; filter membership before returning results. |
-| meeting, participant | Meeting belongs to a channel and thread. Unique (meeting, user). Track present/left and consent version. |
-| recording, provider_event | Unique recording provider ID; immutable private object key and state. Unique (provider, delivery ID) rejects duplicate callbacks. |
-| segment | Key (recording, segment ID), start and end milliseconds; require end > start >= 0. Store speaker label separately from user identity. |
-| draft, draft_revision, citation | Unique (draft, revision); each citation must reference the same meeting's recording. Unknown owner remains null. Store edited text, permitted repository ID, source segments. |
-| installation_repository | Record installation ID, repository ID, workspace, permissions and suspension state. Resolve by ID on approval and publish. |
-| publication, outbox | Unique (draft, approved revision) and at most one active/published operation per draft. Lock the draft for approval. Save attempt ID, issue number, URL, retry budget, and uncertain outcome. |
-| run, transition | Persist engineering-agent graph state separately from customer publications. Track stage, timestamps, retries, token usage and cost. |
+| seller | id, email (unique), handle (unique, lowercase, 3–30 chars), telegram_chat_id, referred_by_handle, created_at |
+| link | id, seller_id → seller, title, url, position |
+| product | id, seller_id → seller, title, price_kzt (integer ≥ 0), description, image_url, is_active |
+| order | id, seller_id, product_id, buyer_name, buyer_phone, quantity (≥1), status (new / accepted / declined / paid), idempotency_key (unique per seller), created_at |
+| payment | id, order_id → order, stripe_session_id (unique), status, amount_kzt |
+| webhook_event | provider, event_id — unique pair, so duplicate deliveries are ignored |
+| click | id, seller_id, target (link/product id), utm_source, utm_campaign, created_at (index on seller_id, created_at) |
+| agent_run, agent_transition | engineering orchestrator journal (see agents/graph) |
 
-Expiry removes raw recording objects and prevents issuing new playback links. Archive or erase transcript data under the team's retention decision. Preserve a redacted publication audit record. Secrets live in the secret manager. Forward-only migration tests must prove older application replicas still read expanded rows.
+Phones and names never appear in logs. Migrations are forward-only and run as a pre-deploy job.
