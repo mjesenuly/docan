@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+*.db
+*.db-wal
+*.db-shm
+node_modules/
+__pycache__/
