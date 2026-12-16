@@ -1,11 +1,11 @@
 import { api } from '../api';
-import { $ } from '../html';
+import { $, LOGO } from '../html';
 import { go } from '../router';
 
 export function authPage(root: HTMLElement, mode: 'signup' | 'login') {
   const signup = mode === 'signup';
   root.innerHTML = `
-  <header class="top"><a class="logo" href="/">docan</a></header>
+  <header class="top">${LOGO}</header>
   <form class="card narrow" id="f">
     <h2>${signup ? 'Создать витрину' : 'Вход'}</h2>
     <label>Email<input name="email" type="email" required autocomplete="email" /></label>

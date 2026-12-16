@@ -1,29 +1,31 @@
 import { api } from '../api';
-import { esc, kzt } from '../html';
+import { esc, kzt, LOGO } from '../html';
 
-const TEXT: Record<string, string> = {
-  new: '⏳ Заказ отправлен продавцу. Он скоро свяжется с вами.',
-  accepted: '✅ Продавец принял заказ.',
-  declined: '❌ Продавец отклонил заказ.',
-  paid: '💳 Заказ оплачен. Спасибо!',
+const TEXT: Record<string, [string, string]> = {
+  new: ['Заказ отправлен продавцу', 'Продавец получил его в Telegram и скоро свяжется с вами по телефону.'],
+  accepted: ['Продавец принял заказ', 'Ждите звонка или сообщения для уточнения доставки.'],
+  declined: ['Продавец отклонил заказ', 'Возможно, товар закончился. Посмотрите другие товары на витрине.'],
+  paid: ['Заказ оплачен', 'Спасибо! Продавец уже видит оплату.'],
 };
 
 export async function orderPage(root: HTMLElement, token: string) {
   const r = await api.GET('/public/orders/{token}', { params: { path: { token } } });
-  if (!r.data) { root.innerHTML = '<main class="card narrow"><h2>Заказ не найден</h2></main>'; return; }
+  if (!r.data) { root.innerHTML = `<header class="top">${LOGO}</header><main class="card narrow"><h2>Заказ не найден</h2><p class="muted">Проверьте ссылку из сообщения.</p></main>`; return; }
   const o = r.data;
+  const [title, hint] = TEXT[o.status] ?? ['', ''];
   root.innerHTML = `
-  <main class="card narrow">
-    <h2>${esc(o.productTitle)} × ${o.quantity}</h2>
-    <div class="price">${kzt(o.amountKzt)}</div>
-    <p>${TEXT[o.status] ?? ''}</p>
-    ${o.status === 'new' || o.status === 'accepted' ? '<button class="btn" id="pay">Оплатить картой</button><p class="muted" id="pay-err"></p>' : ''}
-    <p class="muted">Сохраните эту страницу — статус обновится сам.</p>
+  <header class="top">${LOGO}</header>
+  <main class="card status-card">
+    <span class="chip ${esc(o.status)}">${esc(o.productTitle)} × ${o.quantity} · ${kzt(o.amountKzt)}</span>
+    <p class="state">${title}</p>
+    <p class="muted">${hint}</p>
+    ${o.status === 'new' || o.status === 'accepted' ? '<button class="btn saffron" id="pay">Оплатить картой</button><p class="error" id="pay-err"></p>' : ''}
+    <p class="muted">Сохраните эту страницу: статус обновляется сам.</p>
   </main>`;
   root.querySelector('#pay')?.addEventListener('click', async () => {
     const c = await api.POST('/public/orders/{token}/checkout', { params: { path: { token } } });
     if (c.data) location.href = c.data.url;
-    else root.querySelector('#pay-err')!.textContent = 'Онлайн-оплата временно недоступна — договоритесь об оплате с продавцом.';
+    else root.querySelector('#pay-err')!.textContent = 'Оплата картой сейчас недоступна. Договоритесь об оплате с продавцом.';
   });
   if (o.status === 'new') setTimeout(() => { if (location.pathname.endsWith(token)) void orderPage(root, token); }, 10_000);
 }
