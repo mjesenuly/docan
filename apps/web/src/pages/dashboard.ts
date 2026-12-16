@@ -56,9 +56,15 @@ export async function dashboard(root: HTMLElement) {
 
   $('#copy', root).addEventListener('click', () => void navigator.clipboard.writeText(shopUrl));
   $('#logout', root).addEventListener('click', async (e) => { e.preventDefault(); await api.POST('/auth/logout'); go('/'); });
-  root.querySelector('#tg')?.addEventListener('click', async () => {
+  root.querySelector('#tg')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    btn.disabled = true;
     const r = await api.POST('/me/telegram-link');
-    if (r.data) window.open(r.data.url, '_blank', 'noopener');
+    btn.disabled = false;
+    if (!r.data) return;
+    // Same-tab navigation: a window.open after an await is treated as a popup and blocked on mobile.
+    btn.insertAdjacentHTML('afterend', `<p class="muted">Если Telegram не открылся, <a href="${esc(r.data.url)}">нажмите здесь</a> и затем «Старт».</p>`);
+    location.href = r.data.url;
   });
   $<HTMLFormElement>('#profile', root).addEventListener('submit', async (e) => {
     e.preventDefault();

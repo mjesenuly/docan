@@ -21,8 +21,12 @@ export function buildPrompt(i: DescribeInput): string {
 }
 
 export function createAi(cfg: Config): AiClient {
-  if (cfg.externalMode === 'mock' || !cfg.geminiApiKey) {
+  if (cfg.externalMode === 'mock') {
     return { async describeProduct(i) { return { text: `[mock] ${fallbackDescription(i)}`, source: 'ai' }; } };
+  }
+  if (!cfg.geminiApiKey) {
+    // Live mode without a key: real users get the graceful fallback, never mock text.
+    return { async describeProduct(i) { return { text: fallbackDescription(i), source: 'fallback' }; } };
   }
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.geminiModel}:generateContent`;
   return {
