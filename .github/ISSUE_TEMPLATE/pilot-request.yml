@@ -1,0 +1,36 @@
+name: Request a voice triage pilot
+description: Request a 15-minute workflow review for a team that uses GitHub Issues.
+title: "[Pilot] Engineering triage session"
+labels: ["product"]
+body:
+  - type: markdown
+    attributes:
+      value: "Public form. Use broad team details only. No personal contact details, recordings, company secrets, or private repository names."
+  - type: input
+    id: availability
+    attributes:
+      label: Preferred date, time window and timezone
+      description: Offer one or two windows in which you could join a 15-minute session.
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Engineering team size
+      options: ["2–4", "5–10", "11 or more"]
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Which recent meeting led to work in GitHub Issues?
+      description: Describe the type of call and how someone recorded the follow-up.
+    validations:
+      required: true
+  - type: checkboxes
+    id: pilot
+    attributes:
+      label: Pilot interest
+      options:
+        - label: "I have seen the proposed US$19/team/month price and am requesting a free workflow review. This makes no purchase commitment."
+          required: true
