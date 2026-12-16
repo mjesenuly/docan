@@ -1,0 +1,146 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 7 /Kids [4 0 R 6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /F 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 610 >>
+stream
+0.96 0.98 0.97 rg 0 0 800 450 re f
+0.07 0.30 0.28 rg 0 435 800 15 re f
+BT /F 15 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 383 Tm (Product / origin) Tj ET
+BT /F 32 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 320 Tm (From spoken decisions to GitHub Issues) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 246 Tm (Small engineering teams triage bugs in voice calls.) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 212 Tm (A lead reviews a timestamped draft and approves the destination repository.) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 178 Tm (Working hypothesis: less time correcting and publishing meeting decisions.) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /F 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 765 >>
+stream
+0.96 0.98 0.97 rg 0 0 800 450 re f
+0.07 0.30 0.28 rg 0 435 800 15 re f
+BT /F 15 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 383 Tm (Product / results) Tj ET
+BT /F 32 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 320 Tm (What the research actually shows) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 246 Tm (Seven public reviewer accounts across three meeting products informed the design.) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 212 Tm (Groupthink already offers a free route from an action item to GitHub.) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 178 Tm (Correction, capture visibility and destination clarity shaped the review flow.) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 144 Tm (Direct interviews, pilot traction and willingness to pay remain unmeasured.) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /F 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 773 >>
+stream
+0.96 0.98 0.97 rg 0 0 800 450 re f
+0.07 0.30 0.28 rg 0 435 800 15 re f
+BT /F 15 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 383 Tm (Application architecture) Tj ET
+BT /F 32 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 320 Tm (Follow one recorded commitment) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 246 Tm (Two participants > private audio room > recording store > queued transcription) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 212 Tm (Timestamped segments > task extraction > editable revision > human approval) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 178 Tm (Publication outbox > scoped GitHub App > verified issue in the meeting thread) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 144 Tm (Channel membership governs search, playback and subscriptions. Design stage.) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /F 3 0 R >> >> /Contents 11 0 R >>
+endobj
+11 0 obj
+<< /Length 765 >>
+stream
+0.96 0.98 0.97 rg 0 0 800 450 re f
+0.07 0.30 0.28 rg 0 435 800 15 re f
+BT /F 15 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 383 Tm (AI engineering workflow) Tj ET
+BT /F 32 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 320 Tm (Follow one engineering request) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 246 Tm (Phone > labeled issue > necessity check > specification > architecture review) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 212 Tm (Isolated branch > QA with retry budget > dev preview > human-approved prod) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 178 Tm (Required evidence: actual issue, run trace, token cost, preview and approved PR.) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 144 Tm (This slide describes the required flow. A production run is pending.) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /F 3 0 R >> >> /Contents 13 0 R >>
+endobj
+13 0 obj
+<< /Length 747 >>
+stream
+0.96 0.98 0.97 rg 0 0 800 450 re f
+0.07 0.30 0.28 rg 0 435 800 15 re f
+BT /F 15 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 383 Tm (Single feature / demo script) Tj ET
+BT /F 32 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 320 Tm (Approve a sourced issue) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 246 Tm (Play two speakers: one commits to a regression test; one defers retry changes.) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 212 Tm (Replay the source segment, confirm owner and repository, then approve.) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 178 Tm (Open the created GitHub Issue and return to the meeting thread.) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 144 Tm (Use the live feature after implementation. This is the rehearsal script.) Tj ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /F 3 0 R >> >> /Contents 15 0 R >>
+endobj
+15 0 obj
+<< /Length 754 >>
+stream
+0.96 0.98 0.97 rg 0 0 800 450 re f
+0.07 0.30 0.28 rg 0 435 800 15 re f
+BT /F 15 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 383 Tm (Infrastructure / proposed) Tj ET
+BT /F 32 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 320 Tm (Deployment and evidence path) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 246 Tm (DNS and TLS > ingress > Kubernetes API and WebSocket pods > pooled Postgres) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 212 Tm (Private storage and Redis queue > workers > speech, model and GitHub APIs) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 178 Tm (OTel > RED and USE dashboards > phone alert with read-only AI diagnostics) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 144 Tm (Domain, deployment, restore and failure-drill evidence are pending.) Tj ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /F 3 0 R >> >> /Contents 17 0 R >>
+endobj
+17 0 obj
+<< /Length 740 >>
+stream
+0.96 0.98 0.97 rg 0 0 800 450 re f
+0.07 0.30 0.28 rg 0 435 800 15 re f
+BT /F 15 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 383 Tm (Load / measurement plan) Tj ET
+BT /F 32 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 320 Tm (Find the first bottleneck) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 246 Tm (Test 1K, 5K, 10K, 25K, 50K, 75K and 100K active-user scenarios.) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 212 Tm (Assuming one 120-second session per hour: 100K users imply 3,333 sessions) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 178 Tm (in progress on average. That is a model, not measured throughput.) Tj ET
+BT /F 16 Tf 0.07 0.22 0.21 rg 1 0 0 1 46 144 Tm (Before defense: show achieved RPS, latency, browser vitals and tuning results.) Tj ET
+endstream
+endobj
+xref
+0 18
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000155 00000 n 
+0000000225 00000 n 
+0000000350 00000 n 
+0000001010 00000 n 
+0000001135 00000 n 
+0000001950 00000 n 
+0000002075 00000 n 
+0000002898 00000 n 
+0000003025 00000 n 
+0000003841 00000 n 
+0000003968 00000 n 
+0000004766 00000 n 
+0000004893 00000 n 
+0000005698 00000 n 
+0000005825 00000 n 
+trailer
+<< /Size 18 /Root 1 0 R >>
+startxref
+6616
+%%EOF

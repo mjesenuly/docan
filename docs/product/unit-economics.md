@@ -1,0 +1,5 @@
+# Unit economics
+
+Run `node tools/estimate-economics.mjs inputs.json`. Keep one currency, one billing period and an explicit definition of active user. Required input fields: fixedCloudMonthly, variableCloudPerUser, minutesPerUser, mediaPerMinute, speechPerMinute, tokensPerUser, modelPerMillionTokens, otherApiPerUser, monthlyRevenuePerUser, acquisitionCostPerCustomer, usersPerCustomer. Use weighted input/output token cost. For free users include them in the active-user denominator; normalize revenue to the same denominator.
+
+Attach dated price sources, actual invoice or provider usage exports, meeting durations, cohort size and acquisition costs when available. The calculator produces 1K, 10K and 100K scenarios. Validate fixed capacity per scenario against observed load and revise fixed cost per tier where topology changes. Negative contribution has no finite CAC payback. Revenue, CAC and cloud bills have not been observed.
