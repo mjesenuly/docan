@@ -1,0 +1,5 @@
+# Priced pilot experiment
+
+The public repository README presents one offer: US$19 per team/month for four participants and 120 minutes. This is a price to test; delivery economics and willingness to pay are unverified. Its call to action leads to a structured issue form requesting a real 15-minute time window and a recent team workflow. Use a real organization's preferred calendar only once its maintainer authorizes it.
+
+Before distributing, record UTC start time and channel. Measure campaign visits with a first-party landing page or channel-specific redirect when available. GitHub repository traffic is an aggregate proxy with no per-source UTM attribution; label it accordingly. Count unique completed requests, mutually confirmed appointments, attended appointments, installations and activated teams separately. Exclude team tests and duplicates. Compute a conversion rate only with a compatible denominator. The public form alone proves launch of the offer, not customer demand.
