@@ -1,5 +1,6 @@
 import { api } from '../api';
 import { esc, LOGO } from '../html';
+import { go } from '../router';
 
 const PLANS = [
   { id: 'start', name: 'Старт', price: 'Бесплатно', items: ['Одна витрина', 'До 10 товаров', 'Заказы в Telegram'], cta: 'Создать витрину' },
@@ -9,14 +10,15 @@ const PLANS = [
 
 export function landing(root: HTMLElement) {
   const ref = new URLSearchParams(location.search).get('ref');
-  const signup = `/signup${ref ? `?ref=${esc(ref)}` : ''}`;
+  // Referral handle is URL-encoded into an internal path only; navigation goes through the router.
+  const signup = ref ? `/signup?ref=${encodeURIComponent(ref)}` : '/signup';
   root.innerHTML = `
-  <header class="top">${LOGO}<nav><a href="/login">Войти</a><a class="btn sm" href="${signup}">Создать витрину</a></nav></header>
+  <header class="top">${LOGO}<nav><a href="/login">Войти</a><a class="btn sm" href="${esc(signup)}">Создать витрину</a></nav></header>
   <section class="hero">
     <div>
       <h1>Покупатель заказывает по ссылке в био. Заказ приходит вам в Telegram.</h1>
       <p>Витрина с ценами вместо сотни сообщений «сколько стоит?». Вы получаете заказ с именем и телефоном и одним нажатием принимаете или отклоняете его.</p>
-      <div class="actions"><a class="btn saffron" href="${signup}">Создать витрину бесплатно</a><a class="btn ghost" href="#pricing">Тарифы</a></div>
+      <div class="actions"><a class="btn saffron" href="${esc(signup)}">Создать витрину бесплатно</a><a class="btn ghost" href="#pricing">Тарифы</a></div>
     </div>
     <div class="phone" aria-label="Пример витрины и уведомления о заказе">
       <div class="screen">
@@ -53,7 +55,7 @@ export function landing(root: HTMLElement) {
     const plan = b.dataset.plan!;
     // Fake-door intent signal for the pricing experiment, recorded against the landing seller.
     void api.POST('/public/shops/{handle}/clicks', { params: { path: { handle: 'docan' } }, body: { target: `plan:${plan}`, utmSource: new URLSearchParams(location.search).get('utm_source') ?? undefined } });
-    if (plan === 'start') { location.href = signup; return; }
+    if (plan === 'start') { go(signup); return; }
     document.getElementById('plan-note')!.textContent = 'Записали. Платные тарифы откроются в январе. Создайте витрину сейчас, и за вами останется цена раннего доступа.';
   }));
 }
