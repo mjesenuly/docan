@@ -1,0 +1,50 @@
+import { CircuitBreaker, fetchJson, guarded } from './resilience.js';
+import type { Config } from '../config.js';
+
+export interface TelegramButton { text: string; callback_data: string }
+
+export interface TelegramClient {
+  sendMessage(chatId: number, text: string, buttons?: TelegramButton[]): Promise<void>;
+  answerCallback(callbackId: string, text: string): Promise<void>;
+}
+
+export const telegramBreaker = new CircuitBreaker('telegram', { failureThreshold: 5, resetAfterMs: 30_000 });
+
+export function createTelegram(cfg: Config): TelegramClient {
+  if (cfg.externalMode === 'mock' || !cfg.telegramToken) return mockTelegram;
+  const base = `https://api.telegram.org/bot${cfg.telegramToken}`;
+  const call = (method: string, body: unknown) =>
+    guarded(telegramBreaker, () =>
+      fetchJson(`${base}/${method}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        timeoutMs: 5_000,
+      }),
+    );
+  return {
+    async sendMessage(chatId, text, buttons) {
+      await call('sendMessage', {
+        chat_id: chatId,
+        text,
+        parse_mode: 'HTML',
+        reply_markup: buttons ? { inline_keyboard: [buttons] } : undefined,
+      });
+    },
+    async answerCallback(callbackId, text) {
+      await call('answerCallbackQuery', { callback_query_id: callbackId, text });
+    },
+  };
+}
+
+export const mockTelegramOutbox: { chatId: number; text: string }[] = [];
+const mockTelegram: TelegramClient = {
+  async sendMessage(chatId, text) {
+    mockTelegramOutbox.push({ chatId, text });
+  },
+  async answerCallback() {},
+};
+
+export function escapeHtml(s: string): string {
+  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
+}
