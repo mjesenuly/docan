@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { requireSeller } from '../lib/auth.js';
 import { shopKey } from '../lib/cache.js';
-import { setOrderStatus } from '../lib/orders.js';
+import { decideOrder } from '../lib/orders.js';
 import type { Deps } from '../app.js';
 
 const productBody = { type: 'object', additionalProperties: false, properties: {
@@ -82,9 +82,9 @@ export async function meRoutes(app: FastifyInstance, deps: Deps) {
   app.post<{ Params: { id: string }; Body: { status: 'accepted' | 'declined' } }>('/me/orders/:id/status', {
     schema: { body: { type: 'object', required: ['status'], additionalProperties: false, properties: { status: { type: 'string', enum: ['accepted', 'declined'] } } } },
   }, async (req, reply) => {
-    const o = await setOrderStatus(db, req.sellerId!, req.params.id, req.body.status);
-    if (!o) return reply.code(404).send({ error: 'not_found' });
-    return { id: o.id, status: o.status };
+    const res = await decideOrder(db, req.sellerId!, req.params.id, req.body.status);
+    if ('error' in res) return reply.code(res.error === 'not_found' ? 404 : 409).send({ error: res.error });
+    return { id: res.order.id, status: res.order.status };
   });
 
   app.post('/me/telegram-link', async (req) => {

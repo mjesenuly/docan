@@ -24,12 +24,16 @@ export async function createOrder(db: Db, i: CreateOrderInput): Promise<{ order:
   return existing.rows[0] ? { order: existing.rows[0], created: false } : null;
 }
 
-export async function setOrderStatus(db: Db, sellerId: string, orderId: string, status: 'accepted' | 'declined'): Promise<OrderRow | null> {
-  // seller_id in the WHERE clause is the IDOR guard: sellers can only touch their own orders.
+export type DecisionResult = { order: OrderRow } | { error: 'not_found' | 'already_decided' };
+
+/** Accept or decline a new order. Decisions are final; seller_id in WHERE is the IDOR guard. */
+export async function decideOrder(db: Db, sellerId: string, orderId: string, status: 'accepted' | 'declined'): Promise<DecisionResult> {
   const r = await db.query<OrderRow>(
-    `UPDATE orders SET status = $3 WHERE id = $1 AND seller_id = $2 AND status IN ('new','accepted','declined') RETURNING *`,
+    `UPDATE orders SET status = $3 WHERE id = $1 AND seller_id = $2 AND status = 'new' RETURNING *`,
     [orderId, sellerId, status]);
-  return r.rows[0] ?? null;
+  if (r.rows[0]) return { order: r.rows[0] };
+  const exists = await db.query('SELECT 1 FROM orders WHERE id = $1 AND seller_id = $2', [orderId, sellerId]);
+  return { error: exists.rowCount ? 'already_decided' : 'not_found' };
 }
 
 export function publicOrder(o: OrderRow) {

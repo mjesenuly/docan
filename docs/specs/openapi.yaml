@@ -438,7 +438,7 @@
     "/me/orders/{id}/status": {
       "post": {
         "operationId": "setOrderStatus",
-        "summary": "Accept or decline own order",
+        "summary": "Accept or decline own new order (final)",
         "parameters": [
           {
             "name": "id",
@@ -464,6 +464,16 @@
           },
           "404": {
             "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Order already decided (decisions are final)",
             "content": {
               "application/json": {
                 "schema": {
