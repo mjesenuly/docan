@@ -1,3 +1,14 @@
+import '@fontsource/unbounded/cyrillic-600.css';
+import '@fontsource/unbounded/latin-600.css';
+import '@fontsource/unbounded/cyrillic-700.css';
+import '@fontsource/unbounded/latin-700.css';
+import '@fontsource/manrope/cyrillic-400.css';
+import '@fontsource/manrope/latin-400.css';
+import '@fontsource/manrope/cyrillic-600.css';
+import '@fontsource/manrope/latin-600.css';
+import '@fontsource/manrope/cyrillic-700.css';
+import '@fontsource/manrope/latin-700.css';
+import './style.css';
 import { startRouter } from './router';
 import { landing } from './pages/landing';
 import { authPage } from './pages/auth';

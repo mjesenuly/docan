@@ -1,64 +1,116 @@
 import { api, utm } from '../api';
-import { $, esc, kzt, safeUrl } from '../html';
+import { $, esc, ICON_GRID, ICON_LIST, kzt, productPic, safeUrl, store } from '../html';
 import { go } from '../router';
+
+type View = 'grid' | 'list';
 
 export async function shop(root: HTMLElement, handle: string) {
   const r = await api.GET('/public/shops/{handle}', { params: { path: { handle } } });
-  if (!r.data) { root.innerHTML = '<main class="card narrow"><h2>Витрина не найдена</h2><a class="btn" href="/">На главную</a></main>'; return; }
+  if (!r.data) {
+    root.innerHTML = `<main class="card narrow"><h2>Такой витрины нет</h2><p class="muted">Проверьте адрес: docan.kz/${esc(handle)}</p><a class="btn" href="/">Создать свою витрину</a></main>`;
+    return;
+  }
   const s = r.data;
-  document.title = `${s.displayName} — Docan`;
+  document.title = `${s.displayName} — заказать на Docan`;
   const track = (target: string) => void api.POST('/public/shops/{handle}/clicks', { params: { path: { handle } }, body: { target, ...utm() } });
   track('view');
+  let view: View = store.get('docan:view') === 'list' ? 'list' : 'grid';
+
   root.innerHTML = `
   <main class="shop">
-    <div class="avatar">${esc(s.displayName.slice(0, 1).toUpperCase())}</div>
-    <h1>${esc(s.displayName)}</h1>
-    <p class="muted">${esc(s.bio)}</p>
-    ${s.links.map((l) => `<a class="link" href="${esc(safeUrl(l.url))}" rel="noopener nofollow" target="_blank" data-link="${esc(l.id)}">${esc(l.title)}</a>`).join('')}
-    <div class="products">${s.products.map((p) => `
-      <article class="product">
-        ${p.imageUrl ? `<img src="${esc(safeUrl(p.imageUrl))}" alt="${esc(p.title)}" loading="lazy" width="320" height="240" />` : ''}
-        <h3>${esc(p.title)}</h3><div class="price">${kzt(p.priceKzt)}</div>
-        <p class="muted">${esc(p.description)}</p>
-        <button class="btn" data-order="${esc(p.id)}">Заказать</button>
-      </article>`).join('') || '<p class="muted">Товаров пока нет</p>'}
-    </div>
-    <dialog id="dlg"><form id="f" method="dialog" class="card">
-      <h3 id="dlg-title"></h3>
-      <label>Ваше имя<input name="buyerName" required maxlength="80" autocomplete="name" /></label>
-      <label>Телефон<input name="buyerPhone" required pattern="\\+?[0-9 ()\\-]{7,20}" placeholder="+7 7__ ___ __ __" autocomplete="tel" /></label>
-      <label>Количество<input name="quantity" type="number" min="1" max="100" value="1" required /></label>
-      <p class="error" id="err"></p>
-      <button class="btn" type="submit" id="send">Отправить заказ</button>
-      <button class="btn ghost" type="button" id="close">Отмена</button>
-    </form></dialog>
+    <div class="band" aria-hidden="true"></div>
+    <header class="shop-head">
+      <div class="avatar" aria-hidden="true">${esc(s.displayName.trim().slice(0, 1).toUpperCase())}</div>
+      <h1>${esc(s.displayName)}</h1>
+      ${s.bio ? `<p>${esc(s.bio)}</p>` : ''}
+    </header>
+    ${s.links.length ? `<nav class="links">${s.links.map((l) => `<a href="${esc(safeUrl(l.url))}" rel="noopener nofollow" target="_blank" data-link="${esc(l.id)}">${esc(l.title)}</a>`).join('')}</nav>` : ''}
+    ${s.products.length ? `
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Найти товар" aria-label="Поиск по товарам" />
+      <div class="seg" role="group" aria-label="Вид товаров">
+        <button type="button" data-view="grid" aria-label="Плиткой">${ICON_GRID}</button>
+        <button type="button" data-view="list" aria-label="Списком">${ICON_LIST}</button>
+      </div>
+    </div>` : ''}
+    <section id="products" class="products ${view}" aria-live="polite"></section>
     <a class="made" href="/?ref=${esc(s.handle)}&utm_source=shop_footer">Сделано на Docan — создайте свою витрину</a>
-  </main>`;
+  </main>
+  <dialog id="dlg" aria-labelledby="dlg-title">
+    <form id="f" class="sheet">
+      <div class="what"><div class="pic" id="dlg-pic"></div><div><h3 id="dlg-title"></h3><div class="muted" id="dlg-price"></div></div></div>
+      <label>Ваше имя<input name="buyerName" required maxlength="80" autocomplete="name" /></label>
+      <label>Телефон для связи<input name="buyerPhone" required inputmode="tel" pattern="\\+?[0-9 ()\\-]{7,20}" placeholder="+7 7__ ___ __ __" autocomplete="tel" /></label>
+      <label>Количество</label>
+      <div class="stepper"><button type="button" id="minus" aria-label="Меньше">−</button><output id="qty">1</output><button type="button" id="plus" aria-label="Больше">+</button></div>
+      <div class="total"><span>Итого</span><b id="total"></b></div>
+      <p class="error" id="err"></p>
+      <button class="btn saffron" type="submit" id="send">Отправить заказ</button>
+      <button class="btn ghost" type="button" id="close">Отмена</button>
+    </form>
+  </dialog>`;
+
+  const list = $('#products', root);
+  const render = (q = '') => {
+    const needle = q.trim().toLowerCase();
+    const items = s.products.filter((p) => !needle || p.title.toLowerCase().includes(needle) || p.description.toLowerCase().includes(needle));
+    list.className = `products ${view}`;
+    list.innerHTML = items.map((p) => `
+      <article class="product">
+        <div class="pic">${productPic(p.title, p.imageUrl)}<span class="tag">${kzt(p.priceKzt)}</span></div>
+        <div class="body">
+          <h3>${esc(p.title)}</h3>
+          <span class="price-l">${kzt(p.priceKzt)}</span>
+          ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
+          <button class="btn sm" data-order="${esc(p.id)}">Заказать</button>
+        </div>
+      </article>`).join('') || `<p class="none">${s.products.length ? 'Ничего не нашлось. Попробуйте другое слово.' : 'Скоро здесь появятся товары.'}</p>`;
+    root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  };
+  render();
+  root.querySelector<HTMLInputElement>('#q')?.addEventListener('input', (e) => render((e.target as HTMLInputElement).value));
+  root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => b.addEventListener('click', () => {
+    view = b.dataset.view as View;
+    store.set('docan:view', view);
+    render(root.querySelector<HTMLInputElement>('#q')?.value ?? '');
+  }));
+  root.querySelectorAll<HTMLAnchorElement>('[data-link]').forEach((a) => a.addEventListener('click', () => track(`link:${a.dataset.link}`)));
 
   const dlg = $<HTMLDialogElement>('#dlg', root);
   let productId = '';
+  let price = 0;
+  let qty = 1;
   // One key per opened form: a double tap or retry re-sends the same key, so the server creates one order.
   let idemKey = '';
-  root.querySelectorAll<HTMLButtonElement>('[data-order]').forEach((b) => b.addEventListener('click', () => {
-    productId = b.dataset.order!;
-    idemKey = crypto.randomUUID();
-    $('#dlg-title', root).textContent = s.products.find((p) => p.id === productId)?.title ?? '';
+  const setQty = (n: number) => { qty = Math.min(100, Math.max(1, n)); $('#qty', root).textContent = String(qty); $('#total', root).textContent = kzt(price * qty); };
+  list.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-order]');
+    if (!b) return;
+    const p = s.products.find((x) => x.id === b.dataset.order)!;
+    productId = p.id; price = p.priceKzt; idemKey = crypto.randomUUID();
+    $('#dlg-title', root).textContent = p.title;
+    $('#dlg-price', root).textContent = kzt(p.priceKzt);
+    $('#dlg-pic', root).innerHTML = productPic(p.title, p.imageUrl, false);
+    $('#err', root).textContent = '';
+    setQty(1);
     track(`product:${productId}`);
     dlg.showModal();
-  }));
-  root.querySelectorAll<HTMLAnchorElement>('[data-link]').forEach((a) => a.addEventListener('click', () => track(`link:${a.dataset.link}`)));
+  });
+  $('#minus', root).addEventListener('click', () => setQty(qty - 1));
+  $('#plus', root).addEventListener('click', () => setQty(qty + 1));
   $('#close', root).addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   $<HTMLFormElement>('#f', root).addEventListener('submit', async (e) => {
     e.preventDefault();
     const send = $<HTMLButtonElement>('#send', root);
-    send.disabled = true;
+    send.disabled = true; send.textContent = 'Отправляем…';
     const d = Object.fromEntries(new FormData(e.target as HTMLFormElement)) as Record<string, string>;
     const res = await api.POST('/public/shops/{handle}/orders', {
       params: { path: { handle }, header: { 'Idempotency-Key': idemKey } },
-      body: { productId, buyerName: d.buyerName!, buyerPhone: d.buyerPhone!, quantity: Number(d.quantity) },
+      body: { productId, buyerName: d.buyerName!, buyerPhone: d.buyerPhone!, quantity: qty },
     });
-    send.disabled = false;
-    if (res.data) { go(`/order/${res.data.token}`); return; }
-    $('#err', root).textContent = res.response.status === 429 ? 'Слишком много заказов, подождите минуту' : 'Проверьте имя и телефон';
+    send.disabled = false; send.textContent = 'Отправить заказ';
+    if (res.data) { dlg.close(); go(`/order/${res.data.token}`); return; }
+    $('#err', root).textContent = res.response.status === 429 ? 'Слишком много заказов подряд. Подождите минуту и отправьте снова.' : 'Проверьте имя и номер телефона.';
   });
 }
