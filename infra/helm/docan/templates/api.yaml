@@ -12,6 +12,7 @@ spec:
   template:
     metadata: { labels: { app: {{ .Release.Name }}-api } }
     spec:
+      imagePullSecrets: [{ name: ghcr }]
       {{- include "docan.podSecurity" . | nindent 6 }}
       terminationGracePeriodSeconds: 30
       containers:

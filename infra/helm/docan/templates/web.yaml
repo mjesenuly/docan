@@ -11,6 +11,7 @@ spec:
   template:
     metadata: { labels: { app: {{ .Release.Name }}-web } }
     spec:
+      imagePullSecrets: [{ name: ghcr }]
       {{- include "docan.podSecurity" . | nindent 6 }}
       containers:
         - name: web

@@ -41,11 +41,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Helm upgrade on cluster (atomic = auto rollback on failed readiness)
-        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}" }
+        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}", GHCR_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           install -m 600 /dev/null ~/key && printf '%s\n' "$SSH_KEY" > ~/key
           mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
           tar czf - infra/helm/docan | ssh -i ~/key deploy@"$HOST" "rm -rf chart && mkdir chart && tar xzf - -C chart"
+          # Short-lived pull credential for GHCR, refreshed on every deploy (images are cached on the node afterwards).
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/key deploy@"$HOST" "kubectl -n docan-dev create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=${{ github.actor }} --docker-password=\$(cat) --dry-run=client -o yaml | kubectl apply -f -"
           ssh -i ~/key deploy@"$HOST" "helm upgrade --install docan chart/infra/helm/docan -n docan-dev -f chart/infra/helm/docan/values-dev.yaml --set image.tag=$TAG --atomic --timeout 10m"
       - name: Smoke test
         run: |
@@ -60,11 +62,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Helm upgrade prod (atomic rollback)
-        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}" }
+        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}", GHCR_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           install -m 600 /dev/null ~/key && printf '%s\n' "$SSH_KEY" > ~/key
           mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
           tar czf - infra/helm/docan | ssh -i ~/key deploy@"$HOST" "rm -rf chart-prod && mkdir chart-prod && tar xzf - -C chart-prod"
+          # Short-lived pull credential for GHCR, refreshed on every deploy (images are cached on the node afterwards).
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/key deploy@"$HOST" "kubectl -n docan-prod create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=${{ github.actor }} --docker-password=\$(cat) --dry-run=client -o yaml | kubectl apply -f -"
           ssh -i ~/key deploy@"$HOST" "helm upgrade --install docan chart-prod/infra/helm/docan -n docan-prod -f chart-prod/infra/helm/docan/values.yaml --set image.tag=$TAG --atomic --timeout 10m"
       - name: Post-deploy check
         run: curl -fsS https://docan.kz/api/v1/public/shops/docan -o /dev/null

@@ -6,6 +6,7 @@ export interface TelegramButton { text: string; callback_data: string }
 export interface TelegramClient {
   sendMessage(chatId: number, text: string, buttons?: TelegramButton[]): Promise<void>;
   answerCallback(callbackId: string, text: string): Promise<void>;
+  setWebhook(url: string, secret: string): Promise<void>;
 }
 
 export const telegramBreaker = new CircuitBreaker('telegram', { failureThreshold: 5, resetAfterMs: 30_000 });
@@ -34,6 +35,9 @@ export function createTelegram(cfg: Config): TelegramClient {
     async answerCallback(callbackId, text) {
       await call('answerCallbackQuery', { callback_query_id: callbackId, text });
     },
+    async setWebhook(url, secret) {
+      await call('setWebhook', { url, secret_token: secret, allowed_updates: ['message', 'callback_query'] });
+    },
   };
 }
 
@@ -43,6 +47,7 @@ const mockTelegram: TelegramClient = {
     mockTelegramOutbox.push({ chatId, text });
   },
   async answerCallback() {},
+  async setWebhook() {},
 };
 
 export function escapeHtml(s: string): string {
