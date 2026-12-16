@@ -1,0 +1,3 @@
+# Infrastructure evidence · defense reference
+
+Record live prod, api, dev and protected obs hostnames, approved registry/cluster, release digest and OTel trace ID after provisioning. Link TLS rating, backup restore drill, two chaos cases, alert timings, AI diagnostic packet and dated dashboard exports. Report actual browser/protocol users separately from modeled active-user tiers and real voice connections. See docs/load-testing/REPORT.md for the intended model.
