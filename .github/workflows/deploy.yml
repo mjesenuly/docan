@@ -27,12 +27,9 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
       - name: Image vulnerability scan (block CRITICAL)
-        uses: aquasecurity/trivy-action@0.33.1
-        with:
-          image-ref: ${{ env.REGISTRY }}/docan-${{ matrix.app }}:${{ env.TAG }}
-          severity: CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v0.65.0
+          trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 --no-progress ${{ env.REGISTRY }}/docan-${{ matrix.app }}:${{ env.TAG }}
 
   deploy-dev:
     needs: build
