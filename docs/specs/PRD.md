@@ -1,4 +1,4 @@
-# PRD — Vitrina v1
+# PRD — Docan v1
 
 Owner: Full-Stack & API. Status: v1 scope. Track B #19 (Linktree / Stan Store). See `docs/product/pivot.md`.
 
@@ -12,8 +12,8 @@ Sellers answer the same price/availability questions in DMs, lose orders in chat
 ## Core workflow ("10-star" path)
 1. Seller signs up, picks a handle, adds links and up to 20 products (photo, title, price in ₸).
 2. Optional: AI writes a product description from the photo.
-3. Seller connects Telegram by tapping a deep link to the Vitrina bot.
-4. Buyer opens `vitrina.kz/<handle>` (fast, cached public page), taps **Заказать**, leaves name, phone, quantity.
+3. Seller connects Telegram by tapping a deep link to the Docan bot.
+4. Buyer opens `docan.kz/<handle>` (fast, cached public page), taps **Заказать**, leaves name, phone, quantity.
 5. Optional online payment via Stripe Checkout (test mode in v1). Kaspi: seller's own Kaspi payment link shown as an option.
 6. Seller instantly gets a Telegram message with the order and **Принять / Отклонить** buttons.
 7. Buyer sees the order status on a status page.
