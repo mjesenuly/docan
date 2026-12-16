@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 FROM mirror.gcr.io/library/node:22-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
