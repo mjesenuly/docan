@@ -1,0 +1,5 @@
+# Decision extraction evaluation
+
+Synthetic engineering fixtures cover confirmed work, deferred work, a cancellation, an explicitly changed owner, an unanswered question and multiple commitments. Speaker identity is unverified in the first case. For the named-owner fixtures only, Mina and Alex are linked and eligible. Task keys are fixture labels for a deterministic classification test. Use a separate human-labeled recording set for free-text quality and audio accuracy.
+
+Export predictions as a JSON array with one object per fixture: {"id":"commit","predicted":[{"task":"checkout-regression","source":"s1","owner":null}]}. Run the checker listed in AGENTS.md. It fails on missing cases, duplicate or invented tasks, bad citations, incorrect owners and omitted commitments. The self-test checks the evaluator only. Production-model performance, prompt version, latency and costs require a measured model run.

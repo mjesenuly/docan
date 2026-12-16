@@ -1,0 +1,101 @@
+[
+  {
+    "id": "commit",
+    "segments": [
+      {
+        "id": "s1",
+        "text": "I will add a regression test for duplicate checkout requests."
+      }
+    ],
+    "expected": [
+      {
+        "task": "checkout-regression",
+        "source": "s1",
+        "owner": null
+      }
+    ]
+  },
+  {
+    "id": "defer",
+    "segments": [
+      {
+        "id": "s1",
+        "text": "Maybe we could rewrite retries."
+      },
+      {
+        "id": "s2",
+        "text": "Leave that until next quarter."
+      }
+    ],
+    "expected": []
+  },
+  {
+    "id": "cancel",
+    "segments": [
+      {
+        "id": "s1",
+        "text": "I'll update the retry docs."
+      },
+      {
+        "id": "s2",
+        "text": "Cancel that action; the docs are already updated."
+      }
+    ],
+    "expected": []
+  },
+  {
+    "id": "owner-change",
+    "segments": [
+      {
+        "id": "s1",
+        "text": "Alex will add tracing."
+      },
+      {
+        "id": "s2",
+        "text": "Change of owner: Mina will add tracing."
+      }
+    ],
+    "expected": [
+      {
+        "task": "tracing",
+        "source": "s2",
+        "owner": "mina"
+      }
+    ]
+  },
+  {
+    "id": "question",
+    "segments": [
+      {
+        "id": "s1",
+        "text": "Who wants to investigate indexing?"
+      }
+    ],
+    "expected": []
+  },
+  {
+    "id": "two-tasks",
+    "segments": [
+      {
+        "id": "s1",
+        "text": "Mina will document the timeout."
+      },
+      {
+        "id": "s2",
+        "text": "Alex will test reconnects."
+      }
+    ],
+    "expected": [
+      {
+        "task": "timeout-doc",
+        "source": "s1",
+        "owner": "mina"
+      },
+      {
+        "task": "reconnect-test",
+        "source": "s2",
+        "owner": "alex"
+      }
+    ]
+  }
+]
