@@ -1,6 +1,6 @@
 import type { Redis } from 'ioredis';
 
-export const shopKey = (handle: string) => `shop:v1:${handle}`;
+export const shopKey = (handle: string) => `shop:v2:${handle}`;
 
 export async function cached<T>(redis: Redis, key: string, ttlSec: number, load: () => Promise<T | null>): Promise<{ value: T | null; hit: boolean }> {
   try {

@@ -4,13 +4,13 @@ import { createOrder, publicOrder, type OrderRow } from '../lib/orders.js';
 import type { Deps } from '../app.js';
 
 interface Shop {
-  handle: string; displayName: string; bio: string; kaspiLink: string | null;
+  handle: string; displayName: string; bio: string; kaspiLink: string | null; avatarUrl: string | null;
   links: { id: string; title: string; url: string }[];
   products: { id: string; title: string; priceKzt: number; description: string; imageUrl: string | null }[];
 }
 
 export async function loadShop(deps: Deps, handle: string): Promise<Shop | null> {
-  const s = await deps.db.query('SELECT id, handle, display_name, bio, kaspi_link FROM seller WHERE handle = $1', [handle]);
+  const s = await deps.db.query('SELECT id, handle, display_name, bio, kaspi_link, avatar_url FROM seller WHERE handle = $1', [handle]);
   const seller = s.rows[0];
   if (!seller) return null;
   const [links, products] = await Promise.all([
@@ -18,7 +18,7 @@ export async function loadShop(deps: Deps, handle: string): Promise<Shop | null>
     deps.db.query('SELECT id, title, price_kzt, description, image_url FROM product WHERE seller_id = $1 AND is_active ORDER BY id', [seller.id]),
   ]);
   return {
-    handle: seller.handle, displayName: seller.display_name, bio: seller.bio, kaspiLink: seller.kaspi_link,
+    handle: seller.handle, displayName: seller.display_name, bio: seller.bio, kaspiLink: seller.kaspi_link, avatarUrl: seller.avatar_url,
     links: links.rows,
     products: products.rows.map((p) => ({ id: p.id, title: p.title, priceKzt: p.price_kzt, description: p.description, imageUrl: p.image_url })),
   };

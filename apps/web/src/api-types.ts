@@ -376,11 +376,14 @@ export interface components {
             bio: string;
             kaspiLink: string | null;
             telegramConnected: boolean;
+            avatarUrl: string | null;
         };
         MeUpdate: {
             displayName?: string;
             bio?: string;
             kaspiLink?: string | null;
+            /** @description Shop photo URL (from POST /me/images); null removes it */
+            avatarUrl?: string | null;
         };
         Product: {
             id: string;
@@ -452,6 +455,7 @@ export interface components {
                 url: string;
             }[];
             products: components["schemas"]["PublicProduct"][];
+            avatarUrl: string | null;
         };
         PublicProduct: {
             id: string;
