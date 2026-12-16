@@ -15,6 +15,21 @@ spec:
       imagePullSecrets: [{ name: ghcr }]
       {{- include "docan.podSecurity" . | nindent 6 }}
       terminationGracePeriodSeconds: 30
+      # Forward-only migrations before the new API version serves traffic. A session-level advisory
+      # lock makes concurrent replicas safe; it connects to the primary directly, not through PgBouncer.
+      initContainers:
+        - name: migrate
+          image: "{{ .Values.image.registry }}/docan-api:{{ .Values.image.tag }}"
+          command: ["node", "dist/migrate.js"]
+          env:
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-pg-app, key: username } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-pg-app, key: password } }
+            - name: DATABASE_URL
+              value: postgres://$(DB_USER):$(DB_PASSWORD)@{{ .Release.Name }}-pg-rw:5432/app
+          {{- include "docan.containerSecurity" . | nindent 10 }}
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
       containers:
         - name: api
           image: "{{ .Values.image.registry }}/docan-api:{{ .Values.image.tag }}"

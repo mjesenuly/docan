@@ -14,7 +14,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 999, fsGroup: 999 }
       containers:
         - name: redis
-          image: redis:7.4-alpine
+          image: mirror.gcr.io/library/redis:7.4-alpine
           args: ["--appendonly", "yes", "--maxmemory", "200mb", "--maxmemory-policy", "noeviction"]
           ports: [{ containerPort: 6379, name: redis }]
           securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
