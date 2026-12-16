@@ -1,0 +1,23 @@
+name: Repository release preflight
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check prohibited environment filenames across fetched history
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          names = subprocess.check_output(["git", "log", "--all", "--format=", "--name-only", "-z", "--no-renames"]).split(b"\0")
+          bad = {path.strip(b"\n").rsplit(b"/", 1)[-1] for path in names}
+          if any(n == b".env" or (n.startswith(b".env.") and n != b".env.example") for n in bad):
+              raise SystemExit("Prohibited environment file found in history")
+          PY
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
