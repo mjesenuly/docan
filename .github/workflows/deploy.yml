@@ -27,9 +27,11 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
       - name: Image vulnerability scan (block CRITICAL)
+        env: { TRIVY_USERNAME: "${{ github.actor }}", TRIVY_PASSWORD: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v0.65.0
-          trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 --no-progress ${{ env.REGISTRY }}/docan-${{ matrix.app }}:${{ env.TAG }}
+          docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD aquasec/trivy:0.65.0 image \
+            --severity CRITICAL --ignore-unfixed --exit-code 1 --no-progress \
+            ${{ env.REGISTRY }}/docan-${{ matrix.app }}:${{ env.TAG }}
 
   deploy-dev:
     needs: build
