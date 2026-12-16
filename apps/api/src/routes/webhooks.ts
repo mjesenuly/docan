@@ -32,10 +32,11 @@ async function handleStart(deps: Deps, update: TgUpdate): Promise<void> {
   await deps.telegram.sendMessage(update.message.chat.id, r.rowCount ? '✅ Docan подключён. Сюда будут приходить заказы.' : 'Ссылка устарела. Откройте её заново из кабинета Docan.');
 }
 
-/** Only the chat linked to the order's seller can decide it. */
+/** Only a chat linked to the order's seller can decide it; one chat may be linked to several shops. */
 async function decideFromChat(deps: Deps, chatId: number, orderId: string, status: 'accepted' | 'declined'): Promise<DecisionResult> {
-  const seller = await deps.db.query<{ id: string }>('SELECT id FROM seller WHERE telegram_chat_id = $1', [chatId]);
-  const sellerId = seller.rows[0]?.id;
+  const owner = await deps.db.query<{ seller_id: string }>(
+    'SELECT o.seller_id FROM orders o JOIN seller s ON s.id = o.seller_id WHERE o.id = $1 AND s.telegram_chat_id = $2', [orderId, chatId]);
+  const sellerId = owner.rows[0]?.seller_id;
   return sellerId ? decideOrder(deps.db, sellerId, orderId, status) : { error: 'not_found' };
 }
 

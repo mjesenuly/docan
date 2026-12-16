@@ -113,6 +113,31 @@ describe('telegram', () => {
   });
 });
 
+describe('telegram multi-shop chat', () => {
+  it('regression: a chat linked to two shops can decide orders of both', async () => {
+    const carol = await signup(app, 'carol_shop');
+    const dave = await signup(app, 'dave_shop');
+    const sendTg = (payload: object) => app.inject({ method: 'POST', url: '/api/v1/webhooks/telegram', headers: { 'x-telegram-bot-api-secret-token': 'tg-secret' }, payload });
+    let upd = 100;
+    const orders: string[] = [];
+    for (const [cookie, handle] of [[carol, 'carol_shop'], [dave, 'dave_shop']] as const) {
+      const link = await app.inject({ method: 'POST', url: '/api/v1/me/telegram-link', headers: { cookie } });
+      await sendTg({ update_id: upd++, message: { chat: { id: 777 }, text: `/start ${new URL(link.json().url).searchParams.get('start')}` } });
+      const p = await app.inject({ method: 'POST', url: '/api/v1/me/products', headers: { cookie }, payload: { title: `Товар ${handle}`, priceKzt: 1000 } });
+      const o = await app.inject({ method: 'POST', url: `/api/v1/public/shops/${handle}/orders`, headers: { 'idempotency-key': `multi-${handle}-1` },
+        payload: { productId: p.json().id, buyerName: 'Б', buyerPhone: '+77010000000', quantity: 1 } });
+      orders.push(o.json().token);
+    }
+    for (const token of orders) {
+      const id = (await deps.db.query('SELECT id FROM orders WHERE public_token = $1', [token])).rows[0].id;
+      expect(await handleNotify(deps, { kind: 'new-order', orderId: id })).toBe('sent');
+      expect(mockTelegramOutbox.at(-1)?.text).toMatch(/docan\.kz\/(carol|dave)_shop/);
+      await sendTg({ update_id: upd++, callback_query: { id: `m${upd}`, data: `acc:${id}`, message: { chat: { id: 777 }, message_id: upd } } });
+      expect((await app.inject({ url: `/api/v1/public/orders/${token}` })).json().status).toBe('accepted');
+    }
+  });
+});
+
 describe('stripe', () => {
   it('creates checkout, rejects unsigned webhooks and ignores duplicate deliveries', async () => {
     const o = await order('pay-12345678');
