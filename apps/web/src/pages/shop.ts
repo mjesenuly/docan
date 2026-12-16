@@ -1,5 +1,5 @@
 import { api, utm } from '../api';
-import { $, esc, ICON_GRID, ICON_LIST, kzt, productPic, safeUrl, store } from '../html';
+import { $, esc, ICON_GRID, ICON_LIST, kzt, productPic, safeUrl, shopAvatar, store } from '../html';
 import { go } from '../router';
 
 type View = 'grid' | 'list';
@@ -20,7 +20,7 @@ export async function shop(root: HTMLElement, handle: string) {
   <main class="shop">
     <div class="band" aria-hidden="true"></div>
     <header class="shop-head">
-      <div class="avatar" aria-hidden="true">${esc(s.displayName.trim().slice(0, 1).toUpperCase())}</div>
+      ${shopAvatar(s.displayName, s.avatarUrl)}
       <h1>${esc(s.displayName)}</h1>
       ${s.bio ? `<p>${esc(s.bio)}</p>` : ''}
     </header>

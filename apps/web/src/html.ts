@@ -24,3 +24,9 @@ export const store = {
   get(key: string): string | null { try { return localStorage.getItem(key); } catch { return null; } },
   set(key: string, value: string) { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } },
 };
+
+/** Shop avatar: the seller's photo, or the first letter of the shop name. */
+export function shopAvatar(name: string, avatarUrl: string | null | undefined, cls = 'avatar'): string {
+  if (avatarUrl) return `<div class="${cls} has-photo"><img src="${esc(safeUrl(avatarUrl))}" alt="" width="160" height="160" /></div>`;
+  return `<div class="${cls}" aria-hidden="true">${esc(name.trim().slice(0, 1).toUpperCase())}</div>`;
+}

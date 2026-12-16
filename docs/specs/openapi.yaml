@@ -1154,7 +1154,8 @@
           "displayName",
           "bio",
           "kaspiLink",
-          "telegramConnected"
+          "telegramConnected",
+          "avatarUrl"
         ],
         "properties": {
           "id": {
@@ -1180,6 +1181,12 @@
           },
           "telegramConnected": {
             "type": "boolean"
+          },
+          "avatarUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -1201,6 +1208,20 @@
               "null"
             ],
             "maxLength": 300
+          },
+          "avatarUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 500,
+                "pattern": "^https?://"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shop photo URL (from POST /me/images); null removes it"
           }
         }
       },
@@ -1259,7 +1280,8 @@
           "imageUrl": {
             "type": "string",
             "format": "uri",
-            "maxLength": 500
+            "maxLength": 500,
+            "pattern": "^https?://"
           },
           "isActive": {
             "type": "boolean"
@@ -1428,7 +1450,8 @@
           "bio",
           "kaspiLink",
           "links",
-          "products"
+          "products",
+          "avatarUrl"
         ],
         "properties": {
           "handle": {
@@ -1473,6 +1496,12 @@
             "items": {
               "$ref": "#/components/schemas/PublicProduct"
             }
+          },
+          "avatarUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

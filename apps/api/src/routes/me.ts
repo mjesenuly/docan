@@ -7,7 +7,7 @@ import type { Deps } from '../app.js';
 
 const productBody = { type: 'object', additionalProperties: false, properties: {
   title: { type: 'string', minLength: 1, maxLength: 120 }, priceKzt: { type: 'integer', minimum: 0, maximum: 100000000 },
-  description: { type: 'string', maxLength: 1000 }, imageUrl: { type: 'string', format: 'uri', maxLength: 500 }, isActive: { type: 'boolean' } } };
+  description: { type: 'string', maxLength: 1000 }, imageUrl: { type: 'string', format: 'uri', pattern: '^https?://', maxLength: 500 }, isActive: { type: 'boolean' } } };
 
 interface ProductBody { title?: string; priceKzt?: number; description?: string; imageUrl?: string; isActive?: boolean }
 
@@ -20,19 +20,21 @@ export async function meRoutes(app: FastifyInstance, deps: Deps) {
   };
 
   app.get('/me', async (req) => {
-    const r = await db.query('SELECT id, email, handle, display_name, bio, kaspi_link, telegram_chat_id IS NOT NULL AS telegram_connected FROM seller WHERE id = $1', [req.sellerId]);
+    const r = await db.query('SELECT id, email, handle, display_name, bio, kaspi_link, avatar_url, telegram_chat_id IS NOT NULL AS telegram_connected FROM seller WHERE id = $1', [req.sellerId]);
     const s = r.rows[0];
-    return { id: s.id, email: s.email, handle: s.handle, displayName: s.display_name, bio: s.bio, kaspiLink: s.kaspi_link, telegramConnected: s.telegram_connected };
+    return { id: s.id, email: s.email, handle: s.handle, displayName: s.display_name, bio: s.bio, kaspiLink: s.kaspi_link, avatarUrl: s.avatar_url, telegramConnected: s.telegram_connected };
   });
 
-  app.patch<{ Body: { displayName?: string; bio?: string; kaspiLink?: string | null } }>('/me', {
+  app.patch<{ Body: { displayName?: string; bio?: string; kaspiLink?: string | null; avatarUrl?: string | null } }>('/me', {
     schema: { body: { type: 'object', additionalProperties: false, properties: {
-      displayName: { type: 'string', maxLength: 80 }, bio: { type: 'string', maxLength: 300 }, kaspiLink: { type: ['string', 'null'], maxLength: 300 } } } },
+      displayName: { type: 'string', maxLength: 80 }, bio: { type: 'string', maxLength: 300 }, kaspiLink: { type: ['string', 'null'], maxLength: 300 },
+      avatarUrl: { anyOf: [{ type: 'string', format: 'uri', pattern: '^https?://', maxLength: 500 }, { type: 'null' }] } } } },
   }, async (req, reply) => {
     const b = req.body;
     await db.query(`UPDATE seller SET display_name = COALESCE($2, display_name), bio = COALESCE($3, bio),
-      kaspi_link = CASE WHEN $5 THEN $4 ELSE kaspi_link END WHERE id = $1`,
-      [req.sellerId, b.displayName ?? null, b.bio ?? null, b.kaspiLink ?? null, 'kaspiLink' in b]);
+      kaspi_link = CASE WHEN $5 THEN $4 ELSE kaspi_link END,
+      avatar_url = CASE WHEN $7 THEN $6 ELSE avatar_url END WHERE id = $1`,
+      [req.sellerId, b.displayName ?? null, b.bio ?? null, b.kaspiLink ?? null, 'kaspiLink' in b, b.avatarUrl ?? null, 'avatarUrl' in b]);
     await invalidate(req.sellerId!);
     return reply.code(204).send();
   });

@@ -11,6 +11,19 @@ afterAll(() => teardown(app, deps));
 const upload = (payload: Buffer | string, type: string, cookie = seller) =>
   app.inject({ method: 'POST', url: '/api/v1/me/images', headers: { cookie, 'content-type': type }, payload });
 
+describe('shop photo', () => {
+  it('sets, shows publicly and removes the shop photo', async () => {
+    const up = await upload(PNG, 'image/png');
+    const url = up.json().url;
+    expect((await app.inject({ method: 'PATCH', url: '/api/v1/me', headers: { cookie: seller }, payload: { avatarUrl: url } })).statusCode).toBe(204);
+    expect((await app.inject({ url: '/api/v1/me', headers: { cookie: seller } })).json().avatarUrl).toBe(url);
+    expect((await app.inject({ url: '/api/v1/public/shops/photo_shop' })).json().avatarUrl).toBe(url);
+    expect((await app.inject({ method: 'PATCH', url: '/api/v1/me', headers: { cookie: seller }, payload: { avatarUrl: 'javascript:alert(1)' } })).statusCode).toBe(400);
+    await app.inject({ method: 'PATCH', url: '/api/v1/me', headers: { cookie: seller }, payload: { avatarUrl: null } });
+    expect((await app.inject({ url: '/api/v1/public/shops/photo_shop' })).json().avatarUrl).toBeNull();
+  });
+});
+
 describe('product photo upload', () => {
   it('stores a real PNG and serves it with immutable cache and nosniff', async () => {
     const r = await upload(PNG, 'image/png');

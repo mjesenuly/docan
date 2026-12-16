@@ -1,5 +1,5 @@
 import { api } from '../api';
-import { $, esc, kzt, LOGO, productPic } from '../html';
+import { $, esc, kzt, LOGO, productPic, shopAvatar } from '../html';
 import { go } from '../router';
 import { shrinkPhoto, uploadPhoto } from '../photo';
 
@@ -18,10 +18,13 @@ export async function dashboard(root: HTMLElement) {
   <header class="top">${LOGO}<nav><a href="/${esc(m.handle)}" target="_blank" rel="noopener">Открыть витрину</a><a href="#" id="logout">Выйти</a></nav></header>
   <main class="dash">
     <section class="summary">
-      <div>
+      <div class="who">
+        ${shopAvatar(m.displayName || m.handle, m.avatarUrl, 'avatar sm')}
+        <div>
         <h1>${esc(m.displayName || m.handle)}</h1>
         <div class="link"><code>${esc(shopUrl.replace(/^https?:\/\//, ''))}</code><button class="btn sm saffron" id="copy">Скопировать ссылку</button></div>
         <div class="tg-state">${m.telegramConnected ? '✅ Заказы приходят в Telegram' : '<button class="btn sm ghost" id="tg">Подключить Telegram</button>'}</div>
+        </div>
       </div>
       <div class="kpis">
         <div><b>${stats.data?.clicks7d ?? 0}</b><span>переходов за 7 дней</span></div>
@@ -57,6 +60,13 @@ export async function dashboard(root: HTMLElement) {
         </section>
         <section class="card">
           <h2>Профиль витрины</h2>
+          <div class="picker">
+            ${shopAvatar(m.displayName || m.handle, m.avatarUrl, 'avatar sm')}
+            <label class="btn ghost sm" for="shop-photo">${m.avatarUrl ? 'Сменить фото магазина' : 'Добавить фото магазина'}</label>
+            <input id="shop-photo" type="file" accept="image/*" class="visually-hidden" />
+            ${m.avatarUrl ? '<button class="btn sm ghost" id="shop-photo-rm" type="button">Убрать</button>' : ''}
+          </div>
+          <p class="error" id="photo-err"></p>
           <form id="profile">
             <label>Название магазина<input name="displayName" value="${esc(m.displayName)}" maxlength="80" /></label>
             <label>Пара слов о магазине<input name="bio" value="${esc(m.bio)}" maxlength="300" placeholder="Домашние торты на заказ, Алматы" /></label>
@@ -93,6 +103,24 @@ export async function dashboard(root: HTMLElement) {
     // Same-tab navigation: a window.open after an await is treated as a popup and blocked on mobile.
     btn.insertAdjacentHTML('afterend', `<p class="muted">Если Telegram не открылся, <a href="${esc(r.data.url)}">нажмите здесь</a> и затем «Старт».</p>`);
     location.href = r.data.url;
+  });
+  $<HTMLInputElement>('#shop-photo', root).addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const label = root.querySelector<HTMLLabelElement>('label[for="shop-photo"]');
+    if (label) label.textContent = 'Загружаем…';
+    try {
+      const avatarUrl = await uploadPhoto(await shrinkPhoto(file, 600));
+      await api.PATCH('/me', { body: { avatarUrl } });
+      void dashboard(root);
+    } catch (err) {
+      $('#photo-err', root).textContent = (err as Error).message;
+      if (label) label.textContent = 'Выбрать другое фото';
+    }
+  });
+  root.querySelector('#shop-photo-rm')?.addEventListener('click', async () => {
+    await api.PATCH('/me', { body: { avatarUrl: null } });
+    void dashboard(root);
   });
   $<HTMLFormElement>('#profile', root).addEventListener('submit', async (e) => {
     e.preventDefault();
