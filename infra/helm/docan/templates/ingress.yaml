@@ -4,7 +4,7 @@
   "nginx.ingress.kubernetes.io/limit-rps" (toString .Values.rateLimit.rps)
   "nginx.ingress.kubernetes.io/limit-burst-multiplier" (toString .Values.rateLimit.burstMultiplier)
   "nginx.ingress.kubernetes.io/limit-connections" (toString .Values.rateLimit.connections)
-  "nginx.ingress.kubernetes.io/proxy-body-size" "64k" -}}
+  "nginx.ingress.kubernetes.io/proxy-body-size" "3m" -}}
 {{- if .Values.rateLimit.whitelist }}{{ $_ := set $ann "nginx.ingress.kubernetes.io/limit-whitelist" .Values.rateLimit.whitelist }}{{ end }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress

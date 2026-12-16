@@ -1,6 +1,7 @@
 import { api } from '../api';
 import { $, esc, kzt, LOGO, productPic } from '../html';
 import { go } from '../router';
+import { shrinkPhoto, uploadPhoto } from '../photo';
 
 const STATUS: Record<string, string> = { new: 'Новый', accepted: 'Принят', declined: 'Отклонён', paid: 'Оплачен' };
 
@@ -34,14 +35,23 @@ export async function dashboard(root: HTMLElement) {
           <form id="add" class="form-row">
             <label>Название<input name="title" required maxlength="120" placeholder="Торт Наполеон" /></label>
             <label>Цена, ₸<input name="priceKzt" type="number" min="0" required inputmode="numeric" placeholder="12000" /></label>
-            <label class="wide">Ссылка на фото (необязательно)<input name="imageUrl" type="url" placeholder="https://…" /></label>
-            <div><button class="btn" type="submit">Добавить товар</button></div>
+            <div class="wide picker">
+              <label class="btn ghost sm" for="photo">Выбрать фото</label>
+              <input id="photo" type="file" accept="image/*" class="visually-hidden" />
+              <span class="preview" id="preview" aria-live="polite"><span class="muted">Фото с телефона или компьютера, необязательно</span></span>
+            </div>
+            <p class="error wide" id="add-err"></p>
+            <div><button class="btn" type="submit" id="add-btn">Добавить товар</button></div>
           </form>
           <div class="rows">${ps.map((p) => `
             <div class="rowi">
               <div class="thumb">${productPic(p.title, p.imageUrl)}</div>
               <div><b>${esc(p.title)}</b> · ${kzt(p.priceKzt)}<p class="muted">${esc(p.description) || 'Описания пока нет'}</p></div>
-              <button class="btn sm ghost" data-ai="${esc(p.id)}">Описание от ИИ</button>
+              <div class="row-acts">
+                <label class="btn sm ghost" for="ph-${esc(p.id)}">${p.imageUrl ? 'Сменить фото' : 'Добавить фото'}</label>
+                <input id="ph-${esc(p.id)}" type="file" accept="image/*" class="visually-hidden" data-photo="${esc(p.id)}" />
+                <button class="btn sm ghost" data-ai="${esc(p.id)}">Описание от ИИ</button>
+              </div>
             </div>`).join('') || '<p class="empty">Добавьте первый товар, и он сразу появится на витрине.</p>'}
           </div>
         </section>
@@ -90,12 +100,45 @@ export async function dashboard(root: HTMLElement) {
     await api.PATCH('/me', { body: { displayName: d.displayName, bio: d.bio, kaspiLink: d.kaspiLink || null } });
     void dashboard(root);
   });
+  let picked: Blob | null = null;
+  $<HTMLInputElement>('#photo', root).addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    $('#add-err', root).textContent = '';
+    try {
+      picked = await shrinkPhoto(file);
+      const reader = new FileReader();
+      reader.onload = () => { $('#preview', root).innerHTML = `<img src="${esc(String(reader.result))}" alt="Выбранное фото" />`; };
+      reader.readAsDataURL(picked);
+    } catch { $('#add-err', root).textContent = 'Не получилось открыть это фото. Выберите другое.'; }
+  });
   $<HTMLFormElement>('#add', root).addEventListener('submit', async (e) => {
     e.preventDefault();
+    const btn = $<HTMLButtonElement>('#add-btn', root);
     const d = Object.fromEntries(new FormData(e.target as HTMLFormElement)) as Record<string, string>;
-    await api.POST('/me/products', { body: { title: d.title!, priceKzt: Number(d.priceKzt), imageUrl: d.imageUrl || undefined } });
-    void dashboard(root);
+    btn.disabled = true; btn.textContent = picked ? 'Загружаем фото…' : 'Добавляем…';
+    try {
+      const imageUrl = picked ? await uploadPhoto(picked) : undefined;
+      await api.POST('/me/products', { body: { title: d.title!, priceKzt: Number(d.priceKzt), imageUrl } });
+      void dashboard(root);
+    } catch (err) {
+      $('#add-err', root).textContent = (err as Error).message;
+      btn.disabled = false; btn.textContent = 'Добавить товар';
+    }
   });
+  root.querySelectorAll<HTMLInputElement>('[data-photo]').forEach((input) => input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    const label = root.querySelector<HTMLLabelElement>(`label[for="${input.id}"]`);
+    if (label) label.textContent = 'Загружаем…';
+    try {
+      const imageUrl = await uploadPhoto(await shrinkPhoto(file));
+      await api.PATCH('/me/products/{id}', { params: { path: { id: input.dataset.photo! } }, body: { imageUrl } });
+      void dashboard(root);
+    } catch (err) {
+      if (label) label.textContent = (err as Error).message.slice(0, 40);
+    }
+  }));
   root.querySelectorAll<HTMLButtonElement>('[data-ai]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true; b.textContent = 'Пишем описание…';
     const id = b.dataset.ai!;
