@@ -1,0 +1,48 @@
+name: Agent graph run (phone → dev)
+on:
+  repository_dispatch: { types: [phone-feature] }
+  workflow_dispatch:
+    inputs:
+      issue: { description: "GitHub issue number", required: true }
+      chat: { description: "Telegram chat id for progress replies", required: false, default: "" }
+permissions: { contents: write, pull-requests: write, issues: write, actions: write }
+# One agent run per issue; never two runs editing the same branch.
+concurrency: { group: "agent-${{ github.event.client_payload.issue || inputs.issue }}", cancel-in-progress: false }
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:16-alpine
+        env: { POSTGRES_USER: docan, POSTGRES_PASSWORD: docan, POSTGRES_DB: docan_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U docan" --health-interval 5s --health-retries 10
+      redis:
+        image: mirror.gcr.io/library/redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://docan:docan@localhost:5432/docan_test
+      REDIS_URL: redis://localhost:6379
+      ISSUE: ${{ github.event.client_payload.issue || inputs.issue }}
+      CHAT: ${{ github.event.client_payload.chat_id || inputs.chat }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Install headless coding agent (Claude Code CLI)
+        run: npm i -g @anthropic-ai/claude-code && claude --version
+      - name: Run agent graph
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          RUN_BUDGET_USD: "3.00"
+        run: python3 agents/orchestrator.py "$ISSUE" "$CHAT"
+      - name: Persist run journal and trace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "agent-run-${{ env.ISSUE }}", path: "agents/runs/", retention-days: 30 }

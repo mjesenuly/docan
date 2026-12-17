@@ -8,3 +8,6 @@ coverage/
 .DS_Store
 dump.rdb
 *.rdb
+agents/runs/journal.sqlite*
+__pycache__/
+*.pyc

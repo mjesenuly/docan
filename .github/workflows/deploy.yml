@@ -62,6 +62,8 @@ jobs:
 
   deploy-prod:
     needs: deploy-dev
+    # Branch previews (e.g. agent PRs) stop at dev; only main can be promoted.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Only the newest build waits for approval; older pending prod promotions are superseded.
     concurrency: { group: deploy-prod, cancel-in-progress: true }

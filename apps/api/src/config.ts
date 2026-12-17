@@ -21,6 +21,10 @@ export interface Config {
   stripeWebhookSecret: string;
   geminiApiKey: string;
   geminiModel: string;
+  /** Telegram chats allowed to send /dev requests (the team); everything else is ignored. */
+  devChatIds: number[];
+  githubRepo: string;
+  githubToken: string;
   oncallJoinCode: string;
   loadtestToken: string;
 }
@@ -46,6 +50,9 @@ export function loadConfig(): Config {
     stripeWebhookSecret: opt('STRIPE_WEBHOOK_SECRET', ''),
     geminiApiKey: opt('GEMINI_API_KEY', ''),
     geminiModel: opt('GEMINI_MODEL', 'gemini-2.5-flash'),
+    devChatIds: opt('DEV_CHAT_IDS').split(',').map((x) => Number(x.trim())).filter((x) => Number.isInteger(x) && x !== 0),
+    githubRepo: opt('GITHUB_REPO', 'mjesenuly/docan'),
+    githubToken: opt('GITHUB_DISPATCH_TOKEN'),
     oncallJoinCode: opt('ONCALL_JOIN_CODE', ''),
     loadtestToken: opt('LOADTEST_TOKEN', ''),
   };

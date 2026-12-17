@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { verifyStripeSignature } from '../lib/stripe.js';
 import { BOT_HELP } from '../lib/telegram.js';
+import { handleDevMessage } from '../devbot.js';
 import { decideOrder, type DecisionResult } from '../lib/orders.js';
 import type { Deps } from '../app.js';
 
@@ -17,7 +18,7 @@ async function firstDelivery(deps: Deps, provider: string, eventId: string): Pro
 }
 
 interface StripeEvent { id: string; type: string; data: { object: { id: string; metadata?: { order_token?: string }; payment_status?: string } } }
-interface TgUpdate { update_id: number; message?: { chat: { id: number }; text?: string }; callback_query?: { id: string; data?: string; message?: { chat: { id: number }; message_id?: number; text?: string } } }
+interface TgUpdate { update_id: number; message?: { chat: { id: number }; text?: string; voice?: { file_id: string; mime_type?: string; duration?: number } }; callback_query?: { id: string; data?: string; message?: { chat: { id: number }; message_id?: number; text?: string } } }
 
 async function handleStart(deps: Deps, update: TgUpdate): Promise<void> {
   const text = (update.message?.text ?? '').trim();
@@ -104,6 +105,7 @@ export async function webhookRoutes(app: FastifyInstance, deps: Deps) {
     if (!deps.cfg.telegramWebhookSecret || !safeEqual(header, deps.cfg.telegramWebhookSecret)) return reply.code(401).send({ error: 'unauthorized' });
     const update = JSON.parse(req.body as string) as TgUpdate;
     if (!(await firstDelivery(deps, 'telegram', String(update.update_id)))) return { ok: true };
+    if (update.message && await handleDevMessage(deps, update.message)) return { ok: true };
     await handleStart(deps, update);
     await handleOrderButton(deps, update);
     return { ok: true };
