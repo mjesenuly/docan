@@ -13,17 +13,19 @@ All numbers below come from GitHub Actions runs of `.github/workflows/load-test.
 
 ## Results — final configuration (run 49978586527, commit after #84)
 
-| Target users | VUs (protocol + browser) | Achieved RPS | p50 ms | p95 ms | p99 ms | LCP p95 ms | Errors | DB CPU / conns | PgBouncer waiting | Node CPU (of 2) |
-|---:|---|---:|---:|---:|---:|---:|---:|---|---:|---:|
-| 1,000 | run 49975444770 | 20 | 231 | 458 | — | 2,360 | 0 % | — | — | 0.54 |
-| 5,000 | run 49975444770 | 94 | 230 | 293 | — | 1,541 | 0 % | — | — | 0.64 |
-| 10,000 | run 49975444770 | 190 | 187 | **277** | — | 1,260 | **0 %** | — | — | 0.95 |
-| 25,000 | 836 + 2 | 389.1 | 197 | 8,505 | 15,082 | 2,329 | 5.66 % | 0.21 / 26 | 20 | 1.95 |
-| 50,000 | 1,668 + 2 | 553.4 | 222 | 13,100 | 24,106 | 21,164 | 27.43 % | 0.13 / 26 | 16 | 1.97 |
-| 75,000 | 2,500 + 2 | 721.4 | 212 | 15,781 | 28,928 | 10,160 | 41.71 % | 0.13 / 25 | 14 | 1.99 |
-| 100,000 | 3,336 + 2 | 807.6 | 185 | 16,583 | 43,721 | 11,292 | 44.84 % | 0.11 / 26 | 19 | 2.00 |
+| Target users | VUs (protocol + browser) | Achieved RPS | p50 ms | p95 ms | p99 ms | LCP p95 ms | Errors | DB CPU / conns | PgBouncer waiting | Node CPU (of 2) | API pods (HPA) | Cost of the tier run |
+|---:|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---|---|
+| 1,000 | run 49975444770 | 20 | 231 | 458 | — | 2,360 | 0 % | — | — | 0.54 | 1–2 | ≈ 4 ₸ (0 ₸ marginal) |
+| 5,000 | run 49975444770 | 94 | 230 | 293 | — | 1,541 | 0 % | — | — | 0.64 | 1–2 | ≈ 4 ₸ (0 ₸ marginal) |
+| 10,000 | run 49975444770 | 190 | 187 | **277** | — | 1,260 | **0 %** | — | — | 0.95 | 1–2 | ≈ 4 ₸ (0 ₸ marginal) |
+| 25,000 | 836 + 2 | 389.1 | 197 | 8,505 | 15,082 | 2,329 | 5.66 % | 0.21 / 26 | 20 | 1.95 | 1–2 | ≈ 4 ₸ (0 ₸ marginal) |
+| 50,000 | 1,668 + 2 | 553.4 | 222 | 13,100 | 24,106 | 21,164 | 27.43 % | 0.13 / 26 | 16 | 1.97 | 1–2 | ≈ 4 ₸ (0 ₸ marginal) |
+| 75,000 | 2,500 + 2 | 721.4 | 212 | 15,781 | 28,928 | 10,160 | 41.71 % | 0.13 / 25 | 14 | 1.99 | 1–2 | ≈ 4 ₸ (0 ₸ marginal) |
+| 100,000 | 3,336 + 2 | 807.6 | 185 | 16,583 | 43,721 | 11,292 | 44.84 % | 0.11 / 26 | 19 | 2.00 | 1–2 | ≈ 4 ₸ (0 ₸ marginal) |
 
 Tiers 1K–10K are from the run after fix 1 (fix 2 does not touch those paths except login, which was already fast at that load); 25K–100K are from the run after fix 2.
+
+**API pods (HPA):** dev runs the same chart with HPA min 1 / max 2 (prod: min 2 / max 6). The replica-count metric was not exported by our collector, so the column shows the HPA range; at 25K+ the node CPU (2 of 2 cores) was the limit, so extra API pods could not add capacity. **Cost:** fixed-price server and free CI generators — see [finops.md](../infra/finops.md).
 
 **Capacity statement:** on one 2-core node Docan serves **10,000 active users with p95 277 ms and 0 % errors**. Above that it degrades but keeps answering most requests (p50 stays ≈ 200 ms up to 100K). The remaining limit is CPU of the single node, not the code or the database.
 
