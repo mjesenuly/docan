@@ -231,3 +231,7 @@ dialog::backdrop { background: #1b1f3b88; }
 .field-error:empty { display: none; }
 input[aria-invalid="true"], .prefix:has(input[aria-invalid="true"]) { border-color: var(--pomegranate); }
 .prefix input[aria-invalid="true"] { border: 0; }
+
+/* #110 stock */
+.soldout { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #fbe3e7; color: var(--pomegranate); font-weight: 600; font-size: 14px; }
+.stock-left { display: block; margin-bottom: 6px; color: var(--pomegranate); font-size: 13px; font-weight: 600; }

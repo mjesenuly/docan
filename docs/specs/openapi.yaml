@@ -663,6 +663,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "out_of_stock: not enough items left",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -1247,7 +1257,8 @@
           "priceKzt",
           "description",
           "imageUrl",
-          "isActive"
+          "isActive",
+          "stock"
         ],
         "properties": {
           "id": {
@@ -1270,6 +1281,15 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "stock": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Items left. null = not tracked (unlimited). Orders reserve stock; declined/cancelled orders return it (#110)."
           }
         }
       },
@@ -1300,6 +1320,15 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "stock": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Items left. null = not tracked (unlimited). Orders reserve stock; declined/cancelled orders return it (#110)."
           }
         }
       },
@@ -1541,7 +1570,9 @@
           "title",
           "priceKzt",
           "description",
-          "imageUrl"
+          "imageUrl",
+          "stock",
+          "inStock"
         ],
         "properties": {
           "id": {
@@ -1561,6 +1592,19 @@
               "string",
               "null"
             ]
+          },
+          "stock": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Items left. null = not tracked (unlimited). Orders reserve stock; declined/cancelled orders return it (#110)."
+          },
+          "inStock": {
+            "type": "boolean",
+            "description": "false when stock is tracked and 0"
           }
         }
       },

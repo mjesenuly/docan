@@ -13,3 +13,9 @@ export async function cached<T>(redis: Redis, key: string, ttlSec: number, load:
   if (value !== null) await redis.set(key, JSON.stringify(value), 'EX', ttlSec).catch(() => undefined);
   return { value, hit: false };
 }
+
+/** Drops a seller's cached public shop (after product, profile or stock changes). */
+export async function invalidateSeller(db: { query: (sql: string, params: unknown[]) => Promise<{ rows: { handle: string }[] }> }, redis: Redis, sellerId: string): Promise<void> {
+  const r = await db.query('SELECT handle FROM seller WHERE id = $1', [sellerId]);
+  if (r.rows[0]) await redis.del(shopKey(r.rows[0].handle)).catch(() => undefined);
+}

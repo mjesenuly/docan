@@ -9,9 +9,10 @@ import type { Deps } from '../app.js';
 
 const productBody = { type: 'object', additionalProperties: false, properties: {
   title: { type: 'string', minLength: 1, maxLength: 120, pattern: NON_BLANK }, priceKzt: { type: 'integer', minimum: 1, maximum: 100000000 },
-  description: { type: 'string', maxLength: 1000 }, imageUrl: { type: 'string', format: 'uri', pattern: '^https?://', maxLength: 500 }, isActive: { type: 'boolean' } } };
+  description: { type: 'string', maxLength: 1000 }, imageUrl: { type: 'string', format: 'uri', pattern: '^https?://', maxLength: 500 }, isActive: { type: 'boolean' },
+  stock: { anyOf: [{ type: 'null' }, { type: 'integer', minimum: 0, maximum: 100000 }] } } };
 
-interface ProductBody { title?: string; priceKzt?: number; description?: string; imageUrl?: string; isActive?: boolean }
+interface ProductBody { title?: string; priceKzt?: number; description?: string; imageUrl?: string; isActive?: boolean; stock?: number | null }
 
 export async function meRoutes(app: FastifyInstance, deps: Deps) {
   const { db, redis } = deps;
@@ -43,16 +44,16 @@ export async function meRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   app.get('/me/products', async (req) => {
-    const r = await db.query('SELECT id, title, price_kzt, description, image_url, is_active FROM product WHERE seller_id = $1 ORDER BY id', [req.sellerId]);
-    return r.rows.map((p) => ({ id: p.id, title: p.title, priceKzt: p.price_kzt, description: p.description, imageUrl: p.image_url, isActive: p.is_active }));
+    const r = await db.query('SELECT id, title, price_kzt, description, image_url, is_active, stock FROM product WHERE seller_id = $1 ORDER BY id', [req.sellerId]);
+    return r.rows.map((p) => ({ id: p.id, title: p.title, priceKzt: p.price_kzt, description: p.description, imageUrl: p.image_url, isActive: p.is_active, stock: p.stock }));
   });
 
   app.post<{ Body: ProductBody }>('/me/products', { schema: { body: { ...productBody, required: ['title', 'priceKzt'] } } }, async (req, reply) => {
     const count = await db.query<{ n: string }>('SELECT count(*) AS n FROM product WHERE seller_id = $1', [req.sellerId]);
     if (Number(count.rows[0]?.n) >= 50) return reply.code(422).send({ error: 'product_limit_reached' });
     const b = req.body;
-    const r = await db.query<{ id: string }>('INSERT INTO product (seller_id, title, price_kzt, description, image_url) VALUES ($1,$2,$3,$4,$5) RETURNING id',
-      [req.sellerId, b.title, b.priceKzt, b.description ?? '', b.imageUrl ?? null]);
+    const r = await db.query<{ id: string }>('INSERT INTO product (seller_id, title, price_kzt, description, image_url, stock) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
+      [req.sellerId, b.title, b.priceKzt, b.description ?? '', b.imageUrl ?? null, b.stock ?? null]);
     await invalidate(req.sellerId!);
     return reply.code(201).send({ id: r.rows[0]!.id });
   });
@@ -60,8 +61,9 @@ export async function meRoutes(app: FastifyInstance, deps: Deps) {
   app.patch<{ Params: { id: string }; Body: ProductBody }>('/me/products/:id', { schema: { body: productBody } }, async (req, reply) => {
     const b = req.body;
     const r = await db.query(`UPDATE product SET title = COALESCE($3,title), price_kzt = COALESCE($4,price_kzt), description = COALESCE($5,description),
-      image_url = COALESCE($6,image_url), is_active = COALESCE($7,is_active) WHERE id = $1 AND seller_id = $2`,
-      [req.params.id, req.sellerId, b.title ?? null, b.priceKzt ?? null, b.description ?? null, b.imageUrl ?? null, b.isActive ?? null]);
+      image_url = COALESCE($6,image_url), is_active = COALESCE($7,is_active),
+      stock = CASE WHEN $9 THEN $8::int ELSE stock END WHERE id = $1 AND seller_id = $2`,
+      [req.params.id, req.sellerId, b.title ?? null, b.priceKzt ?? null, b.description ?? null, b.imageUrl ?? null, b.isActive ?? null, b.stock ?? null, 'stock' in b]);
     if (!r.rowCount) return reply.code(404).send({ error: 'not_found' });
     await invalidate(req.sellerId!);
     return reply.code(204).send();
@@ -90,6 +92,7 @@ export async function meRoutes(app: FastifyInstance, deps: Deps) {
     const res = await decideOrder(db, req.sellerId!, req.params.id, req.body.status);
     if ('error' in res) return reply.code(res.error === 'not_found' ? 404 : 409).send({ error: res.error });
     if (res.order.status === 'paid' || res.order.status === 'cancelled') await expireOpenCheckouts(deps, res.order.id, req.log);
+    if (res.order.status === 'declined' || res.order.status === 'cancelled') await invalidate(req.sellerId!);
     return { id: res.order.id, number: res.order.number, status: res.order.status };
   });
 
