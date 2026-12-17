@@ -109,7 +109,7 @@ svg text { font-family: Manrope; }
 <p style="font-size:22px;margin-top:28px"><b>Честно:</b> 7 реальных запусков с телефона (задача #140, Gemini free, $0). Конвейер прошёл все стадии до QA; один «ложный зелёный» (только миграция) пойман и закрыт → добавили acceptance-проверку. Последний запуск: 3 попытки, тесты не прошли → эскалация человеку. До dev фича с телефона пока не дошла.</p></section><section class="s dark"><div class=part>3 · Демо</div>
 <h2>Демо: одна главная фича</h2>
 <div class="grid2" style="align-items:center">
- <div><ol style="padding-left:40px"><li>Покупатель открывает <b>docan.kz/shop</b> с телефона</li><li>«Заказать» → имя, телефон → заказ №N</li><li>Продавцу в Telegram: карточка с «Принять / Отклонить»</li><li>«Принять» → у покупателя статус и кнопка оплаты</li><li>Оплата → продавцу «💳 оплачен»</li></ol></div>
+ <div><ol style="padding-left:40px"><li>Покупатель открывает <b>docan.kz/shop</b> с телефона</li><li>«Заказать» → имя, телефон → заказ №N</li><li>Продавцу в Telegram: карточка с «Принять / Отклонить»</li><li>«Принять» → у покупателя статус и кнопка оплаты</li><li>Покупатель платит через Kaspi → продавец жмёт «Оплачено (Kaspi)»</li><li>У покупателя сам обновляется статус: «Заказ оплачен»</li></ol></div>
  <div class="card" style="text-align:center"><span class="tag">живое демо</span><p style="margin-top:28px" class="muted">Запасной план: запись экрана demo.mp4</p></div>
 </div></section><section class="s "><div class=part>4 · Инфраструктура и нагрузка</div>
 <h2>Инфраструктура</h2>
