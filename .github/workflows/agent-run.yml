@@ -30,15 +30,21 @@ jobs:
       CHAT: ${{ github.event.client_payload.chat_id || inputs.chat }}
     steps:
       - uses: actions/checkout@v4
+        # No stored credentials: the coding agent must not be able to push; the orchestrator pushes with the token itself.
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - name: Install headless coding agent (Claude Code CLI)
-        run: npm i -g @anthropic-ai/claude-code && claude --version
+      - name: Install headless coding agent (Claude Code if its key is set, otherwise Gemini CLI on the free tier)
+        env: { HAS_ANTHROPIC: "${{ secrets.ANTHROPIC_API_KEY != '' }}" }
+        run: |
+          if [ "$HAS_ANTHROPIC" = "true" ]; then npm i -g @anthropic-ai/claude-code && claude --version
+          else npm i -g @google/gemini-cli@0.74.0 && gemini --version; fi
       - name: Run agent graph
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           RUN_BUDGET_USD: "3.00"
         run: python3 agents/orchestrator.py "$ISSUE" "$CHAT"

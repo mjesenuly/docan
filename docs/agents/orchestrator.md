@@ -38,3 +38,8 @@ flowchart LR
 2. In the team Telegram chat send `/whoami` to `@webdocanbot`; put the id(s) in the cluster secret `DEV_CHAT_IDS`.
 3. Cluster secret `GITHUB_DISPATCH_TOKEN`: fine-grained token for `mjesenuly/docan` with Issues (read/write), Actions (read/write), Contents (read).
 4. Send `/dev <what to build>` or a voice message.
+
+## Model providers (17 Dec)
+The graph is provider-agnostic. With `ANTHROPIC_API_KEY` it uses Claude (Messages API for intake/spec/architecture/red team, **Claude Code** headless for implementation). Without it, and with `GEMINI_API_KEY`, it uses Gemini on the free tier (`generateContent` for the reasoning nodes, **Gemini CLI** headless `gemini -p … --approval-mode yolo -o json` for implementation). Same nodes, journal, token budget and retry limit; the dollar cost is $0 on the free tier and tokens are still counted.
+
+**Isolation of the coding agent** (it can run shell commands): it runs in an environment without GitHub, Telegram or other model credentials; `actions/checkout` does not persist credentials, so the agent cannot push; agent-written code and tests in QA run in the same credential-free environment; any change outside `apps/`, `docs/`, `e2e/` is reverted and fails the attempt; the orchestrator alone commits and pushes the `phone/<issue>-…` branch and opens the PR.
