@@ -5,7 +5,7 @@ import { attachValidation, normalizeKzPhone, prettyPhone, rules, showServerField
 
 type View = 'grid' | 'list';
 
-export async function shop(root: HTMLElement, handle: string) {
+export async function shop(root: HTMLElement, handle: string, linkedProductId?: string) {
   const r = await api.GET('/public/shops/{handle}', { params: { path: { handle } } });
   if (!r.data) {
     root.innerHTML = `<main class="card narrow"><h2>Такой витрины нет</h2><p class="muted">Проверьте адрес: docan.kz/${esc(handle)}</p><a class="btn" href="/">Создать свою витрину</a></main>`;
@@ -126,4 +126,6 @@ export async function shop(root: HTMLElement, handle: string) {
       : res.response.status === 409 ? 'Столько этого товара уже нет в наличии. Уменьшите количество или выберите другой товар.'
       : 'Не получилось отправить заказ. Попробуйте ещё раз.';
   });
+  // #111: a product link (docan.kz/<shop>/p/<id>) opens that product's order form directly.
+  if (linkedProductId) root.querySelector<HTMLButtonElement>(`[data-order="${CSS.escape(linkedProductId)}"]`)?.click();
 }

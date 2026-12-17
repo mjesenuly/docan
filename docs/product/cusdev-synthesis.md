@@ -31,7 +31,7 @@ Spend: **4 of 15 pay** for tools today — Taplink ~2 000–2 500 ₸ (P02, P07)
 | Change | Why (participants) | Issue |
 |---|---|---|
 | **Stock per product** ("в наличии" toggle / quantity; sold out hides the order button) | double-selling and manual stock (P02, P08, P11, P14, P15) | [#110](https://github.com/mjesenuly/docan/issues/110) — **shipped 17 Dec, same day as the synthesis** |
-| **Product link to paste into a DM reply** (one product page that opens the order form) | buyers stay in DMs; sellers answer the same questions (P01, P02, P05, P07, P12) | [#111](https://github.com/mjesenuly/docan/issues/111) |
+| **Product link to paste into a DM reply** (one product page that opens the order form) | buyers stay in DMs; sellers answer the same questions (P01, P02, P05, P07, P12) | [#111](https://github.com/mjesenuly/docan/issues/111) — **shipped 17 Dec** |
 | **Narrow ICP** to ready-stock sellers with ≥ 10 orders/week; exclude custom makers from the first cohort | P04, P10, P13 | this file |
 | **Re-test Pro price** at 1 990 ₸ against the Taplink anchor | P02, P07 | [#112](https://github.com/mjesenuly/docan/issues/112) |
 | Keep **card payment optional** and Kaspi-first; mark-as-paid for Kaspi shipped ([#96](https://github.com/mjesenuly/docan/issues/96)) | P01–P15 (Kaspi everywhere) | done |
