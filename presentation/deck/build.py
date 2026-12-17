@@ -127,7 +127,7 @@ S.append(slide(f"""
  <div class="card"><h3>Skills</h3><p style="font-size:24px">{D['skills_gh']} from GitHub (TDD, verification, k6, gstack…) + {D['skills_own']} of our own: bug→PR, contract change, incident triage.</p></div>
  <div class="card"><h3>Guardrails</h3><p style="font-size:24px">Tests before code (TDD), Chromium E2E on every PR, stage journal and a $3 budget per run. Gitleaks, Semgrep, Trivy, complexity ≤ 12.</p></div>
 </div>
-<p style="font-size:22px;margin-top:28px"><b>Honestly:</b> 7 real runs from a phone (issue #140, Gemini free tier, $0). The pipeline reached every stage up to QA; one false green (only a migration) was caught and closed → we added an acceptance gate. Last run: 3 attempts, tests failed → escalated to a human. No phone-originated feature has reached dev yet.</p>""", part="2 · Architecture and AI process"))
+<p style="font-size:22px;margin-top:28px"><b>Honestly:</b> 8 real runs from a phone (issue #140, Gemini free tier, $0). The pipeline reached every stage up to QA; one false green (only a migration) was caught and closed → we added an acceptance gate. Last run: 3 attempts, tests failed → escalated to a human. No phone-originated feature has reached dev yet.</p>""", part="2 · Architecture and AI process"))
 
 S.append(slide(f"""
 <h2>Demo: the one key feature</h2>
