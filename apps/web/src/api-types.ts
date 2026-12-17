@@ -352,9 +352,11 @@ export interface components {
     schemas: {
         Error: {
             error: string;
+            /** @description Invalid field name (validation errors) */
+            field?: string;
+            message?: string;
         };
         SignupRequest: {
-            /** Format: email */
             email: string;
             password: string;
             handle: string;
@@ -423,6 +425,8 @@ export interface components {
             productTitle: string;
             /** Format: date-time */
             createdAt: string;
+            /** @description Per-shop sequential order number (#1, #2, …) */
+            number: number;
         };
         /** @enum {string} */
         OrderStatus: "new" | "accepted" | "declined" | "paid";
@@ -433,6 +437,7 @@ export interface components {
         OrderStatusResult: {
             id: string;
             status: components["schemas"]["OrderStatus"];
+            number?: number;
         };
         TelegramLink: {
             /** Format: uri */
@@ -467,6 +472,7 @@ export interface components {
         OrderRequest: {
             productId: string;
             buyerName: string;
+            /** @description Kazakhstan mobile in any common form (8 7XX…, +7 7XX…, 7XX…); stored as +77XXXXXXXXX */
             buyerPhone: string;
             quantity: number;
         };
@@ -478,6 +484,8 @@ export interface components {
             productTitle: string;
             /** Format: date-time */
             createdAt: string;
+            /** @description Per-shop sequential order number (#1, #2, …) */
+            number: number;
         };
         CheckoutSession: {
             /** Format: uri */

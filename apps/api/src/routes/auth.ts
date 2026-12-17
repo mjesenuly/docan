@@ -4,6 +4,7 @@ import { issueSession, SESSION_COOKIE } from '../lib/auth.js';
 import type { Deps } from '../app.js';
 
 const HANDLE = '^[a-z0-9_]{3,30}$';
+const EMAIL = '^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$';
 
 export async function authRoutes(app: FastifyInstance, deps: Deps) {
   const cookieOpts = { path: '/', httpOnly: true, sameSite: 'lax' as const, secure: deps.cfg.env === 'production', maxAge: 7 * 24 * 3600 };
@@ -12,7 +13,7 @@ export async function authRoutes(app: FastifyInstance, deps: Deps) {
   app.post<{ Body: { email: string; password: string; handle: string; ref?: string } }>('/auth/signup', {
     config: authLimit,
     schema: { body: { type: 'object', required: ['email', 'password', 'handle'], additionalProperties: false, properties: {
-      email: { type: 'string', format: 'email', maxLength: 200 }, password: { type: 'string', minLength: 8, maxLength: 200 },
+      email: { type: 'string', pattern: EMAIL, maxLength: 200 }, password: { type: 'string', minLength: 8, maxLength: 200 },
       handle: { type: 'string', pattern: HANDLE }, ref: { type: 'string', maxLength: 30 } } } },
   }, async (req, reply) => {
     const { email, password, handle, ref } = req.body;

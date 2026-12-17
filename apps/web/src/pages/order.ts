@@ -16,7 +16,7 @@ export async function orderPage(root: HTMLElement, token: string) {
   root.innerHTML = `
   <header class="top">${LOGO}</header>
   <main class="card status-card">
-    <span class="chip ${esc(o.status)}">${esc(o.productTitle)} × ${o.quantity} · ${kzt(o.amountKzt)}</span>
+    <span class="chip ${esc(o.status)}">Заказ №${o.number} · ${esc(o.productTitle)} × ${o.quantity} · ${kzt(o.amountKzt)}</span>
     <p class="state">${title}</p>
     <p class="muted">${hint}</p>
     ${o.status === 'accepted' ? '<button class="btn saffron" id="pay">Оплатить картой</button><p class="error" id="pay-err"></p>' : ''}

@@ -2,26 +2,41 @@ import { randomBytes } from 'node:crypto';
 import type { Db } from '../db.js';
 
 export interface OrderRow {
-  id: string; public_token: string; seller_id: string; product_id: string; buyer_name: string; buyer_phone: string;
+  id: string; number: number; public_token: string; seller_id: string; product_id: string; buyer_name: string; buyer_phone: string;
   quantity: number; amount_kzt: number; status: string; created_at: string; product_title?: string;
 }
 
 export interface CreateOrderInput { handle: string; productId: string; buyerName: string; buyerPhone: string; quantity: number; idempotencyKey: string }
 
-/** Creates exactly one order per (seller, idempotency key); a repeat returns the original. */
+/**
+ * Creates exactly one order per (seller, idempotency key) with the shop's next number.
+ * The seller row lock serialises a shop's orders, so numbers have no gaps and repeats never consume one.
+ */
 export async function createOrder(db: Db, i: CreateOrderInput): Promise<{ order: OrderRow; created: boolean } | null> {
-  const prod = await db.query<{ seller_id: string; price_kzt: number }>(
-    `SELECT p.seller_id, p.price_kzt FROM product p JOIN seller s ON s.id = p.seller_id
-     WHERE s.handle = $1 AND p.id = $2 AND p.is_active`, [i.handle, i.productId]);
-  const p = prod.rows[0];
-  if (!p) return null;
-  const inserted = await db.query<OrderRow>(
-    `INSERT INTO orders (public_token, seller_id, product_id, buyer_name, buyer_phone, quantity, amount_kzt, idempotency_key)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (seller_id, idempotency_key) DO NOTHING RETURNING *`,
-    [randomBytes(16).toString('base64url'), p.seller_id, i.productId, i.buyerName, i.buyerPhone, i.quantity, p.price_kzt * i.quantity, i.idempotencyKey]);
-  if (inserted.rows[0]) return { order: inserted.rows[0], created: true };
-  const existing = await db.query<OrderRow>('SELECT * FROM orders WHERE seller_id = $1 AND idempotency_key = $2', [p.seller_id, i.idempotencyKey]);
-  return existing.rows[0] ? { order: existing.rows[0], created: false } : null;
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const prod = await client.query<{ seller_id: string; price_kzt: number }>(
+      `SELECT p.seller_id, p.price_kzt FROM product p JOIN seller s ON s.id = p.seller_id
+       WHERE s.handle = $1 AND p.id = $2 AND p.is_active`, [i.handle, i.productId]);
+    const p = prod.rows[0];
+    if (!p) { await client.query('ROLLBACK'); return null; }
+    await client.query('SELECT 1 FROM seller WHERE id = $1 FOR UPDATE', [p.seller_id]);
+    const existing = await client.query<OrderRow>('SELECT * FROM orders WHERE seller_id = $1 AND idempotency_key = $2', [p.seller_id, i.idempotencyKey]);
+    if (existing.rows[0]) { await client.query('COMMIT'); return { order: existing.rows[0], created: false }; }
+    const seq = await client.query<{ order_seq: number }>('UPDATE seller SET order_seq = order_seq + 1 WHERE id = $1 RETURNING order_seq', [p.seller_id]);
+    const inserted = await client.query<OrderRow>(
+      `INSERT INTO orders (public_token, seller_id, product_id, buyer_name, buyer_phone, quantity, amount_kzt, idempotency_key, number)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      [randomBytes(16).toString('base64url'), p.seller_id, i.productId, i.buyerName, i.buyerPhone, i.quantity, p.price_kzt * i.quantity, i.idempotencyKey, seq.rows[0]!.order_seq]);
+    await client.query('COMMIT');
+    return { order: inserted.rows[0]!, created: true };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 export type DecisionResult = { order: OrderRow } | { error: 'not_found' | 'already_decided' };
@@ -37,5 +52,5 @@ export async function decideOrder(db: Db, sellerId: string, orderId: string, sta
 }
 
 export function publicOrder(o: OrderRow) {
-  return { token: o.public_token, status: o.status, quantity: o.quantity, amountKzt: o.amount_kzt, productTitle: o.product_title ?? '', createdAt: o.created_at };
+  return { token: o.public_token, number: o.number, status: o.status, quantity: o.quantity, amountKzt: o.amount_kzt, productTitle: o.product_title ?? '', createdAt: o.created_at };
 }

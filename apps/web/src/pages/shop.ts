@@ -1,6 +1,7 @@
 import { api, utm } from '../api';
 import { $, esc, ICON_GRID, ICON_LIST, kzt, productPic, safeUrl, shopAvatar, store } from '../html';
 import { go } from '../router';
+import { attachValidation, normalizeKzPhone, prettyPhone, rules, showServerFieldError } from '../validate';
 
 type View = 'grid' | 'list';
 
@@ -39,8 +40,8 @@ export async function shop(root: HTMLElement, handle: string) {
   <dialog id="dlg" aria-labelledby="dlg-title">
     <form id="f" class="sheet">
       <div class="what"><div class="pic" id="dlg-pic"></div><div><h3 id="dlg-title"></h3><div class="muted" id="dlg-price"></div></div></div>
-      <label>Ваше имя<input name="buyerName" required maxlength="80" autocomplete="name" /></label>
-      <label>Телефон для связи<input name="buyerPhone" required inputmode="tel" pattern="\\+?[0-9 ()\\-]{7,20}" placeholder="+7 7__ ___ __ __" autocomplete="tel" /></label>
+      <label>Ваше имя<input name="buyerName" maxlength="80" autocomplete="name" /></label>
+      <label>Телефон для связи<input name="buyerPhone" type="tel" inputmode="tel" placeholder="+7 7__ ___ __ __" autocomplete="tel" /></label>
       <label>Количество</label>
       <div class="stepper"><button type="button" id="minus" aria-label="Меньше">−</button><output id="qty">1</output><button type="button" id="plus" aria-label="Больше">+</button></div>
       <div class="total"><span>Итого</span><b id="total"></b></div>
@@ -77,6 +78,10 @@ export async function shop(root: HTMLElement, handle: string) {
   root.querySelectorAll<HTMLAnchorElement>('[data-link]').forEach((a) => a.addEventListener('click', () => track(`link:${a.dataset.link}`)));
 
   const dlg = $<HTMLDialogElement>('#dlg', root);
+  const form = $<HTMLFormElement>('#f', root);
+  const validate = attachValidation(form, { buyerName: rules.buyerName!, buyerPhone: rules.buyerPhone! });
+  const phoneInput = form.elements.namedItem('buyerPhone') as HTMLInputElement;
+  phoneInput.addEventListener('blur', () => { const p = normalizeKzPhone(phoneInput.value); if (p) phoneInput.value = prettyPhone(p); });
   let productId = '';
   let price = 0;
   let qty = 1;
@@ -103,6 +108,8 @@ export async function shop(root: HTMLElement, handle: string) {
   $<HTMLFormElement>('#f', root).addEventListener('submit', async (e) => {
     e.preventDefault();
     const send = $<HTMLButtonElement>('#send', root);
+    $('#err', root).textContent = '';
+    if (!validate()) return;
     send.disabled = true; send.textContent = 'Отправляем…';
     const d = Object.fromEntries(new FormData(e.target as HTMLFormElement)) as Record<string, string>;
     const res = await api.POST('/public/shops/{handle}/orders', {
@@ -111,6 +118,8 @@ export async function shop(root: HTMLElement, handle: string) {
     });
     send.disabled = false; send.textContent = 'Отправить заказ';
     if (res.data) { dlg.close(); go(`/order/${res.data.token}`); return; }
-    $('#err', root).textContent = res.response.status === 429 ? 'Слишком много заказов подряд. Подождите минуту и отправьте снова.' : 'Проверьте имя и номер телефона.';
+    if (res.response.status === 400 && showServerFieldError(form, res.error, { buyerName: 'Как к вам обращаться? Минимум 2 буквы', buyerPhone: 'Номер казахстанского мобильного: +7 7XX XXX XX XX', quantity: 'От 1 до 100 штук' })) return;
+    $('#err', root).textContent = res.response.status === 429 ? 'Слишком много заказов подряд. Подождите минуту и отправьте снова.'
+      : res.response.status === 404 ? 'Этот товар больше недоступен. Обновите страницу.' : 'Не получилось отправить заказ. Попробуйте ещё раз.';
   });
 }

@@ -2,6 +2,7 @@ import { api } from '../api';
 import { $, esc, kzt, LOGO, productPic, shopAvatar } from '../html';
 import { go } from '../router';
 import { shrinkPhoto, uploadPhoto } from '../photo';
+import { attachValidation, PHOTO_ERROR, rules, showServerFieldError } from '../validate';
 
 const STATUS: Record<string, string> = { new: 'Новый', accepted: 'Принят', declined: 'Отклонён', paid: 'Оплачен' };
 
@@ -36,8 +37,8 @@ export async function dashboard(root: HTMLElement) {
         <section class="card">
           <h2>Товары</h2>
           <form id="add" class="form-row">
-            <label>Название<input name="title" required maxlength="120" placeholder="Торт Наполеон" /></label>
-            <label>Цена, ₸<input name="priceKzt" type="number" min="0" required inputmode="numeric" placeholder="12000" /></label>
+            <label>Название<input name="title" maxlength="120" placeholder="Торт Наполеон" /></label>
+            <label>Цена, ₸<input name="priceKzt" inputmode="numeric" placeholder="12000" /></label>
             <div class="wide picker">
               <label class="btn ghost sm" for="photo">Выбрать фото</label>
               <input id="photo" type="file" accept="image/*" class="visually-hidden" />
@@ -79,8 +80,8 @@ export async function dashboard(root: HTMLElement) {
         <h2>Заказы</h2>
         <div class="rows">${os.map((o) => `
           <div class="order">
-            <div class="head"><span>${esc(o.productTitle)} × ${o.quantity}</span><span>${kzt(o.amountKzt)}</span></div>
-            <div class="muted">#${esc(o.id)} · ${esc(o.buyerName)} · <a href="tel:${esc(o.buyerPhone)}">${esc(o.buyerPhone)}</a></div>
+            <div class="head"><span>#${o.number} · ${esc(o.productTitle)} × ${o.quantity}</span><span>${kzt(o.amountKzt)}</span></div>
+            <div class="muted">${esc(o.buyerName)} · <a href="tel:${esc(o.buyerPhone)}">${esc(o.buyerPhone)}</a></div>
             <div class="acts"><span class="chip ${esc(o.status)}">${STATUS[o.status] ?? esc(o.status)}</span>
               ${o.status === 'new' ? `<button class="btn sm" data-acc="${esc(o.id)}">Принять</button><button class="btn sm ghost" data-dec="${esc(o.id)}">Отклонить</button>` : ''}</div>
           </div>`).join('') || '<p class="empty">Заказов пока нет. Поставьте ссылку на витрину в шапку профиля Instagram.</p>'}
@@ -108,6 +109,8 @@ export async function dashboard(root: HTMLElement) {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
     const label = root.querySelector<HTMLLabelElement>('label[for="shop-photo"]');
+    const bad = PHOTO_ERROR(file);
+    if (bad) { $('#photo-err', root).textContent = bad; return; }
     if (label) label.textContent = 'Загружаем…';
     try {
       const avatarUrl = await uploadPhoto(await shrinkPhoto(file, 600));
@@ -124,15 +127,23 @@ export async function dashboard(root: HTMLElement) {
   });
   $<HTMLFormElement>('#profile', root).addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!validateProfile()) return;
     const d = Object.fromEntries(new FormData(e.target as HTMLFormElement)) as Record<string, string>;
-    await api.PATCH('/me', { body: { displayName: d.displayName, bio: d.bio, kaspiLink: d.kaspiLink || null } });
+    const r = await api.PATCH('/me', { body: { displayName: d.displayName!.trim(), bio: d.bio!.trim(), kaspiLink: d.kaspiLink!.trim() || null } });
+    if (r.error && showServerFieldError(profileForm, r.error, fieldMsgs)) return;
     void dashboard(root);
   });
+  const addForm = $<HTMLFormElement>('#add', root);
+  const validateAdd = attachValidation(addForm, { title: rules.title!, priceKzt: rules.priceKzt! });
+  const profileForm = $<HTMLFormElement>('#profile', root);
+  const validateProfile = attachValidation(profileForm, { displayName: rules.displayName!, bio: rules.bio!, kaspiLink: rules.kaspiLink! });
+  const fieldMsgs = { title: 'Введите название товара', priceKzt: 'Цена — целое число от 1 ₸', displayName: 'Введите название магазина', bio: 'Не длиннее 300 символов', kaspiLink: 'Ссылка должна начинаться с https://pay.kaspi.kz/ или https://kaspi.kz/' };
   let picked: Blob | null = null;
   $<HTMLInputElement>('#photo', root).addEventListener('change', async (e) => {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
-    $('#add-err', root).textContent = '';
+    $('#add-err', root).textContent = PHOTO_ERROR(file) ?? '';
+    if (PHOTO_ERROR(file)) return;
     try {
       picked = await shrinkPhoto(file);
       const reader = new FileReader();
@@ -143,11 +154,17 @@ export async function dashboard(root: HTMLElement) {
   $<HTMLFormElement>('#add', root).addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $<HTMLButtonElement>('#add-btn', root);
+    if (!validateAdd()) return;
     const d = Object.fromEntries(new FormData(e.target as HTMLFormElement)) as Record<string, string>;
     btn.disabled = true; btn.textContent = picked ? 'Загружаем фото…' : 'Добавляем…';
     try {
       const imageUrl = picked ? await uploadPhoto(picked) : undefined;
-      await api.POST('/me/products', { body: { title: d.title!, priceKzt: Number(d.priceKzt), imageUrl } });
+      const r = await api.POST('/me/products', { body: { title: d.title!.trim(), priceKzt: Number(d.priceKzt), imageUrl } });
+      if (r.error) {
+        if (!showServerFieldError(addForm, r.error, fieldMsgs)) $('#add-err', root).textContent = 'Не получилось добавить товар. Попробуйте ещё раз.';
+        btn.disabled = false; btn.textContent = 'Добавить товар';
+        return;
+      }
       void dashboard(root);
     } catch (err) {
       $('#add-err', root).textContent = (err as Error).message;
@@ -158,6 +175,7 @@ export async function dashboard(root: HTMLElement) {
     const file = input.files?.[0];
     if (!file) return;
     const label = root.querySelector<HTMLLabelElement>(`label[for="${input.id}"]`);
+    if (PHOTO_ERROR(file)) { if (label) label.textContent = 'Это не фото'; return; }
     if (label) label.textContent = 'Загружаем…';
     try {
       const imageUrl = await uploadPhoto(await shrinkPhoto(file));

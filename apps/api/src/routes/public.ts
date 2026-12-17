@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { cached, shopKey } from '../lib/cache.js';
 import { createOrder, publicOrder, type OrderRow } from '../lib/orders.js';
+import { FieldError, NON_BLANK, normalizeKzPhone } from '../lib/validate.js';
 import type { Deps } from '../app.js';
 
 interface Shop {
@@ -39,11 +40,15 @@ export async function publicRoutes(app: FastifyInstance, deps: Deps) {
     schema: {
       headers: { type: 'object', required: ['idempotency-key'], properties: { 'idempotency-key': { type: 'string', minLength: 8, maxLength: 80 } } },
       body: { type: 'object', required: ['productId', 'buyerName', 'buyerPhone', 'quantity'], additionalProperties: false, properties: {
-        productId: { type: 'string', pattern: '^[0-9]+$' }, buyerName: { type: 'string', minLength: 1, maxLength: 80 },
-        buyerPhone: { type: 'string', pattern: '^\\+?[0-9 ()-]{7,20}$' }, quantity: { type: 'integer', minimum: 1, maximum: 100 } } },
+        productId: { type: 'string', pattern: '^[0-9]+$' }, buyerName: { type: 'string', minLength: 2, maxLength: 80, pattern: NON_BLANK },
+        buyerPhone: { type: 'string', minLength: 10, maxLength: 25 }, quantity: { type: 'integer', minimum: 1, maximum: 100 } } },
     },
   }, async (req, reply) => {
-    const res = await createOrder(db, { handle: req.params.handle.toLowerCase(), ...req.body, idempotencyKey: String(req.headers['idempotency-key']) });
+    const buyerPhone = normalizeKzPhone(req.body.buyerPhone);
+    if (!buyerPhone) throw new FieldError('buyerPhone', 'Kazakhstan mobile number expected');
+    const buyerName = req.body.buyerName.trim().replace(/\s+/g, ' ');
+    if (buyerName.length < 2) throw new FieldError('buyerName', 'Name must be at least 2 characters');
+    const res = await createOrder(db, { handle: req.params.handle.toLowerCase(), ...req.body, buyerName, buyerPhone, idempotencyKey: String(req.headers['idempotency-key']) });
     if (!res) return reply.code(404).send({ error: 'product_not_found' });
     if (res.created) await deps.notifyQueue.add('new-order', { kind: 'new-order', orderId: res.order.id }, { jobId: `new-order-${res.order.id}` });
     return reply.code(res.created ? 201 : 200).send(publicOrder(res.order));
