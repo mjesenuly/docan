@@ -39,6 +39,24 @@ describe('AI on-call responder', () => {
     expect(d).toContain('helm rollback docan -n docan-prod');
   });
 
+  it('regression #120 (Game Day): API scaled to 0 is an infrastructure action, not the deploy — no rollback advice', async () => {
+    const scaledToZero: OncallSources = {
+      ...fake,
+      async prom(q) {
+        if (q.includes('k8s_deployment_desired')) return [{ metric: {}, value: [0, '0'] }];
+        if (q.includes('http_status_code') || q.includes('histogram_quantile') || q.includes('restarts')) return [];
+        return [{ metric: {}, value: [0, '0.4'] }];
+      },
+    };
+    const e = await gatherEvidence(scaledToZero, { ...alert, labels: { alertname: 'ProdApiDown' } });
+    expect(e.desiredReplicas).toBe(0);
+    const d = ruleDiagnosis(e);
+    expect(d).toMatch(/0 копий|масштаб/);
+    expect(d).toContain('kubectl -n docan-prod scale deploy/docan-api --replicas=2');
+    expect(d).not.toContain('helm rollback');
+    expect(d).not.toContain('вероятная причина');
+  });
+
   it('degrades gracefully when evidence sources fail', async () => {
     const broken: OncallSources = { prom: () => Promise.reject(new Error('down')), loki: () => Promise.reject(new Error('down')), deployment: () => Promise.reject(new Error('down')), commit: () => Promise.reject(new Error('down')) };
     const e = await gatherEvidence(broken, alert);
