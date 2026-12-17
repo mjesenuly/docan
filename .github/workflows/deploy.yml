@@ -1,6 +1,9 @@
 name: Build and deploy
 on:
-  push: { branches: [main] }
+  push:
+    branches: [main]
+    # Docs, load-test and drill changes do not change the running system: no rollout.
+    paths-ignore: ["docs/**", "load/**", "infra/drills/**", "infra/observability/**", "presentation/**", "**/*.md", ".github/workflows/load-test.yml", ".github/workflows/ops-status.yml", ".github/workflows/infra-observability.yml", ".github/workflows/drill-backup-restore.yml"]
   workflow_dispatch:
 permissions: { contents: read, packages: write }
 
