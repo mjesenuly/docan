@@ -115,6 +115,8 @@ def agent_env():
     env = {k: v for k, v in os.environ.items() if k in keep}
     if PROVIDER == "gemini":
         env["GEMINI_API_KEY"] = GEMINI_KEY
+        # Headless CI checkout: Gemini CLI refuses untrusted folders and silently drops to "default" approval (run #140).
+        env["GEMINI_CLI_TRUST_WORKSPACE"] = "true"
     else:
         env["ANTHROPIC_API_KEY"] = ANTHROPIC_KEY
     return env
@@ -156,6 +158,8 @@ class Run:
         self.trace["stages"].append({"stage": name, "outcome": outcome, "next": nxt, "seconds": round(time.time() - t0, 1),
                                      "tokens": tokens, "usd": round(micros / MICRO, 4), "evidence": evidence})
         print(f"== {name}: {outcome} → {nxt} ({tokens} tok, ${micros / MICRO:.4f})")
+        if outcome in ("error", "fail"):
+            print("   evidence:", json.dumps(evidence, ensure_ascii=False)[:1500])
         return nxt
 
     # ---- nodes ---------------------------------------------------------------------------------
