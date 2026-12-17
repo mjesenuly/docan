@@ -4,6 +4,7 @@ import { verifyStripeSignature } from '../lib/stripe.js';
 import { BOT_HELP } from '../lib/telegram.js';
 import { handleDevMessage } from '../devbot.js';
 import { decideOrder, type DecisionResult, type SellerOrderStatus } from '../lib/orders.js';
+import { expireOpenCheckouts } from '../lib/checkout-close.js';
 import type { Deps } from '../app.js';
 
 function safeEqual(a: string, b: string): boolean {
@@ -46,7 +47,10 @@ async function decideFromChat(deps: Deps, chatId: number, orderId: string, statu
   const owner = await deps.db.query<{ seller_id: string }>(
     'SELECT o.seller_id FROM orders o JOIN seller s ON s.id = o.seller_id WHERE o.id = $1 AND s.telegram_chat_id = $2', [orderId, chatId]);
   const sellerId = owner.rows[0]?.seller_id;
-  return sellerId ? decideOrder(deps.db, sellerId, orderId, status) : { error: 'not_found' };
+  if (!sellerId) return { error: 'not_found' };
+  const res = await decideOrder(deps.db, sellerId, orderId, status);
+  if ('order' in res && (status === 'paid' || status === 'cancelled')) await expireOpenCheckouts(deps, res.order.id);
+  return res;
 }
 
 const BUTTON_STATUS: Record<string, SellerOrderStatus> = { acc: 'accepted', dec: 'declined', paid: 'paid', can: 'cancelled' };

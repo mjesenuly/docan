@@ -13,6 +13,8 @@ describe('regression: order page after card payment', () => {
     const v = orderView('accepted', false);
     expect(v.showPay).toBe(true);
     expect(v.pollMs).not.toBeNull();
+    // regression: a Kaspi payment marked by the seller must show up within seconds
+    expect(v.pollMs!).toBeLessThanOrEqual(5000);
   });
 
   it('paid: tells the buyer what happens next and stops refreshing', () => {

@@ -23,5 +23,12 @@ export async function orderPage(root: HTMLElement, token: string) {
     if (c.data) location.href = c.data.url;
     else root.querySelector('#pay-err')!.textContent = 'Оплата картой сейчас недоступна. Договоритесь об оплате с продавцом.';
   });
-  if (v.pollMs) setTimeout(() => { if (location.pathname.endsWith(token)) void orderPage(root, token); }, v.pollMs);
+  if (v.pollMs) {
+    const refresh = () => { if (location.pathname.endsWith(token)) void orderPage(root, token); };
+    const timer = setTimeout(refresh, v.pollMs);
+    // Coming back from another tab (e.g. the Stripe page) shows the current status at once (#105).
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') { clearTimeout(timer); refresh(); }
+    }, { once: true });
+  }
 }

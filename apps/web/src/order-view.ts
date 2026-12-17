@@ -9,7 +9,7 @@ export function orderView(status: string, justPaid: boolean): OrderView {
       // Stripe sends the buyer back before its webhook marks the order paid: never offer to pay twice.
       return justPaid
         ? { title: 'Проверяем оплату…', hint: 'Обычно это занимает несколько секунд. Повторно платить не нужно.', showPay: false, pollMs: 2_500 }
-        : { title: 'Продавец принял заказ', hint: 'Можно оплатить картой сейчас или договориться об оплате с продавцом.', showPay: true, pollMs: 15_000 };
+        : { title: 'Продавец принял заказ', hint: 'Можно оплатить картой сейчас или договориться об оплате с продавцом.', showPay: true, pollMs: 5_000 };
     case 'paid':
       return { title: 'Заказ оплачен', hint: 'Спасибо! Продавец получил уведомление об оплате и свяжется с вами по телефону, чтобы договориться о доставке.', showPay: false, pollMs: null };
     case 'cancelled':
