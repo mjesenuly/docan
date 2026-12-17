@@ -1,0 +1,63 @@
+# Grafana LGTM in one pod: OTel collector endpoint (4317/4318), Prometheus, Loki, Tempo, Grafana (3000).
+# Grafana is the only thing exposed (obs.docan.kz), behind its own login; anonymous access is off.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: otel-lgtm, namespace: observability, labels: { app: otel-lgtm } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: otel-lgtm } }
+  template:
+    metadata: { labels: { app: otel-lgtm } }
+    spec:
+      containers:
+        - name: lgtm
+          image: grafana/otel-lgtm:0.43.0
+          ports:
+            - { name: grafana, containerPort: 3000 }
+            - { name: otlp-grpc, containerPort: 4317 }
+            - { name: otlp-http, containerPort: 4318 }
+            - { name: prometheus, containerPort: 9090 }
+            - { name: loki, containerPort: 3100 }
+            - { name: tempo, containerPort: 3200 }
+          env:
+            - { name: GF_AUTH_ANONYMOUS_ENABLED, value: "false" }
+            - { name: GF_AUTH_DISABLE_LOGIN_FORM, value: "false" }
+            - { name: GF_SERVER_ROOT_URL, value: "https://obs.docan.kz" }
+            - { name: GF_SECURITY_ADMIN_USER, value: admin }
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: obs-grafana, key: password } }
+          resources: { requests: { cpu: 200m, memory: 768Mi }, limits: { cpu: "1", memory: 1536Mi } }
+          startupProbe: { httpGet: { path: /api/health, port: grafana }, periodSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /api/health, port: grafana }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /api/health, port: grafana }, periodSeconds: 20, failureThreshold: 6 }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: otel-lgtm, namespace: observability }
+spec:
+  selector: { app: otel-lgtm }
+  ports:
+    - { name: grafana, port: 3000, targetPort: grafana }
+    - { name: otlp-grpc, port: 4317, targetPort: otlp-grpc }
+    - { name: otlp-http, port: 4318, targetPort: otlp-http }
+    - { name: prometheus, port: 9090, targetPort: prometheus }
+    - { name: loki, port: 3100, targetPort: loki }
+    - { name: tempo, port: 3200, targetPort: tempo }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana
+  namespace: observability
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/limit-rps: "10"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+spec:
+  ingressClassName: nginx
+  tls: [{ secretName: obs-tls, hosts: [obs.docan.kz] }]
+  rules:
+    - host: obs.docan.kz
+      http:
+        paths: [{ path: /, pathType: Prefix, backend: { service: { name: otel-lgtm, port: { name: grafana } } } }]
