@@ -195,6 +195,8 @@ class Run:
         meta = gh(f"/issues/{issue}")
         self.title, self.body = meta["title"], meta.get("body") or ""
         self.branch = f"phone/{issue}-" + re.sub(r"[^a-z0-9]+", "-", self.title.lower().encode("ascii", "ignore").decode())[:30].strip("-")
+        if os.environ.get("GITHUB_RUN_ID"):  # a re-run never collides with the branch of an earlier, closed attempt
+            self.branch += "-r" + os.environ["GITHUB_RUN_ID"][-6:]
         self.spec = self.plan = self.qa_log = ""
         self.plan_files = []
 
