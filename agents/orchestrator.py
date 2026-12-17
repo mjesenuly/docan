@@ -132,6 +132,37 @@ def _llm_gemini_once(model, system, user, max_tokens):
     return text, int((r.get("usageMetadata") or {}).get("totalTokenCount", 0)), 0  # free tier
 
 
+def _safe_path(path):
+    return path.startswith(ALLOWED_PATHS) and ".." not in path and not path.endswith("api-types.ts")
+
+
+def apply_edit_blocks(text):
+    """Apply SEARCH/REPLACE edits (each SEARCH must match exactly once) and new-file blocks. Returns (written, rejected)."""
+    written, rejected = [], []
+    for path, body in re.findall(r"=== EDIT: (\S+) ===\n(.*?)\n=== END ===", text, re.S):
+        fp = ROOT / path
+        if not _safe_path(path) or not fp.exists():
+            rejected.append(f"{path}: not allowed or missing")
+            continue
+        src = fp.read_text()
+        for search, repl in re.findall(r"<<<<<<< SEARCH\n(.*?)\n=======\n(.*?)\n?>>>>>>> REPLACE", body, re.S):
+            if src.count(search) != 1:
+                rejected.append(f"{path}: SEARCH matched {src.count(search)} times: {search[:80]!r}")
+                continue
+            src = src.replace(search, repl, 1)
+        fp.write_text(src)
+        written.append(path)
+    for path, body in re.findall(r"=== FILE: (\S+) ===\n(.*?)\n=== END ===", text, re.S):
+        fp = ROOT / path
+        if not _safe_path(path) or fp.exists():
+            rejected.append(f"{path}: new-file block for a path that exists or is not allowed")
+            continue
+        fp.parent.mkdir(parents=True, exist_ok=True)
+        fp.write_text(body.rstrip("\n") + "\n")
+        written.append(path)
+    return sorted(set(written)), rejected
+
+
 def agent_env():
     """Environment for the coding agent: no GitHub/Telegram/Anthropic credentials, so it cannot push or post."""
     keep = ("PATH", "HOME", "LANG", "DATABASE_URL", "REDIS_URL", "CI", "NODE_ENV", "TMPDIR", "RUNNER_TEMP")
@@ -280,6 +311,7 @@ class Run:
     def _implement_direct(self):
         """Free-tier friendly coder: the model sees only the planned files (+ AGENTS.md rules) and returns whole new files.
         Gemini CLI loads far more context than the free tier allows per minute (runs on #140 hit HTTP 429)."""
+        sh("git checkout -- apps docs e2e && git clean -fdq -- apps docs e2e")  # each attempt starts from main
         paths = [f for f in self.plan_files if f.startswith(ALLOWED_PATHS) and ".." not in f][:8]
         shown = []
         for f in paths:
@@ -287,23 +319,19 @@ class Run:
             shown.append(f"=== FILE: {f} ===\n" + (fp.read_text()[:30000] if fp.exists() else "(new file)") + "\n=== END ===")
         rules = (ROOT / "AGENTS.md").read_text()[:5000]
         system = ("You are the Docan dev agent. Make the smallest change that satisfies the spec, following the repository rules. "
-                  "Return ONLY changed or new files, each as:\n=== FILE: <path> ===\n<complete new file content>\n=== END ===\n"
-                  "Paths must start with apps/, docs/ or e2e/. Keep existing code you do not need to change. Add or update a test. "
-                  "No markdown fences. " + DATA_RULE)
+                  "Do NOT rewrite whole existing files and do not remove or restructure code unrelated to the spec. "
+                  "To change an existing file emit one or more edit blocks:\n"
+                  "=== EDIT: <path> ===\n<<<<<<< SEARCH\n<exact lines copied from the file, enough to be unique>\n=======\n<replacement lines>\n>>>>>>> REPLACE\n=== END ===\n"
+                  "To create a new file emit:\n=== FILE: <path> ===\n<complete content>\n=== END ===\n"
+                  "Paths must start with apps/, docs/ or e2e/. Add or update a test. No markdown fences, no prose. " + DATA_RULE)
         user = (f"<rules>\n{rules}\n</rules>\n<spec>\n{self.spec}\n</spec>\n<plan>\n{self.plan}\n</plan>\n"
                 + (f"<previous_attempt_failed>\n{self.qa_log[-4000:]}\n</previous_attempt_failed>\n" if self.qa_log else "")
                 + "<files>\n" + "\n".join(shown) + "\n</files>")
-        text, tokens, micros = llm(CODE_MODEL, system, user, 20000)
-        written = []
-        for path, body in re.findall(r"=== FILE: (\S+) ===\n(.*?)\n=== END ===", text, re.S):
-            if not path.startswith(ALLOWED_PATHS) or ".." in path:
-                continue
-            (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
-            (ROOT / path).write_text(body.rstrip("\n") + "\n")
-            written.append(path)
-        if any(w.startswith("docs/specs/openapi.yaml") for w in written):
+        text, tokens, micros = llm(CODE_MODEL, system, user, 12000)
+        written, rejected = apply_edit_blocks(text)
+        if any(w == "docs/specs/openapi.yaml" for w in written):
             sh("npm run gen:types")
-        return (0 if written else 1), text[-1500:], tokens, micros, {"mode": "direct", "model": CODE_MODEL, "files_written": written}
+        return (0 if written else 1), text[-1500:], tokens, micros, {"mode": "direct", "model": CODE_MODEL, "files_written": written, "rejected_edits": rejected[:5]}
 
     def _revert_outside_allowed(self):
         _, st = sh("git status --porcelain")
