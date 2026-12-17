@@ -38,3 +38,13 @@ test('buyer orders the last item in Chromium; shop shows sold out; seller accept
   await page.screenshot({ path: 'test-results/3-accepted.png' });
   expect(token.length).toBeGreaterThan(10);
 });
+
+test('#111 a product link from a DM opens the product with the order form', async ({ page, request }) => {
+  const handle = `e2l_${Date.now().toString(36)}`;
+  expect((await request.post('/api/v1/auth/signup', { data: { email: `${handle}@example.com`, password: 'password123', handle } })).ok()).toBeTruthy();
+  const id = (await (await request.post('/api/v1/me/products', { data: { title: 'Кроссовки E2E', priceKzt: 30000 } })).json()).id as string;
+  await page.goto(`/${handle}/p/${id}`);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.locator('#dlg-title')).toHaveText('Кроссовки E2E');
+  await page.screenshot({ path: 'test-results/4-product-link.png' });
+});

@@ -59,6 +59,7 @@ export async function dashboard(root: HTMLElement) {
                 <input id="ph-${esc(p.id)}" type="file" accept="image/*" class="visually-hidden" data-photo="${esc(p.id)}" />
                 <button class="btn sm ghost" data-ai="${esc(p.id)}">Описание от ИИ</button>
                 <button class="btn sm ghost" data-stock="${esc(p.id)}" data-current="${p.stock ?? ''}">Наличие</button>
+                <button class="btn sm ghost" data-link="${esc(p.id)}">Ссылка для директа</button>
               </div>
             </div>`).join('') || '<p class="empty">Добавьте первый товар, и он сразу появится на витрине.</p>'}
           </div>
@@ -199,6 +200,12 @@ export async function dashboard(root: HTMLElement) {
     if (n !== null && (!Number.isInteger(n) || n < 0 || n > 100000)) { alert('Введите целое число от 0 до 100 000 или оставьте пустым.'); return; }
     await api.PATCH('/me/products/{id}', { params: { path: { id: b.dataset.stock! } }, body: { stock: n } });
     void dashboard(root);
+  }));
+  // #111: sellers answer "сколько стоит?" in DMs; one paste of this link opens the product with the order form.
+  root.querySelectorAll<HTMLButtonElement>('[data-link]').forEach((b) => b.addEventListener('click', async () => {
+    const link = `${shopUrl}/p/${b.dataset.link!}`;
+    try { await navigator.clipboard.writeText(link); b.textContent = 'Скопировано ✓'; } catch { prompt('Скопируйте ссылку на товар:', link); }
+    setTimeout(() => { b.textContent = 'Ссылка для директа'; }, 2000);
   }));
   root.querySelectorAll<HTMLButtonElement>('[data-ai]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true; b.textContent = 'Пишем описание…';
