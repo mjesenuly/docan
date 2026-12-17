@@ -8,7 +8,7 @@ spec:
   securityContext: { runAsNonRoot: true, runAsUser: 26, fsGroup: 26 }
   containers:
     - name: restore
-      image: ghcr.io/cloudnative-pg/postgresql:16
+      image: ghcr.io/cloudnative-pg/postgresql:17
       env:
         - { name: SRC_HOST, value: docan-pg-rw }
         - name: SRC_USER
