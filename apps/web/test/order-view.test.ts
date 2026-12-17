@@ -23,6 +23,10 @@ describe('regression: order page after card payment', () => {
     expect(v.pollMs).toBeNull();
   });
 
+  it('#96 cancelled by the seller: no pay button, final', () => {
+    expect(orderView('cancelled', false)).toMatchObject({ title: 'Заказ отменён', showPay: false, pollMs: null });
+  });
+
   it('declined is final', () => {
     expect(orderView('declined', false)).toMatchObject({ showPay: false, pollMs: null });
   });

@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { verifyStripeSignature } from '../lib/stripe.js';
 import { BOT_HELP } from '../lib/telegram.js';
 import { handleDevMessage } from '../devbot.js';
-import { decideOrder, type DecisionResult } from '../lib/orders.js';
+import { decideOrder, type DecisionResult, type SellerOrderStatus } from '../lib/orders.js';
 import type { Deps } from '../app.js';
 
 function safeEqual(a: string, b: string): boolean {
@@ -42,28 +42,35 @@ async function handleStart(deps: Deps, update: TgUpdate): Promise<void> {
 }
 
 /** Only a chat linked to the order's seller can decide it; one chat may be linked to several shops. */
-async function decideFromChat(deps: Deps, chatId: number, orderId: string, status: 'accepted' | 'declined'): Promise<DecisionResult> {
+async function decideFromChat(deps: Deps, chatId: number, orderId: string, status: SellerOrderStatus): Promise<DecisionResult> {
   const owner = await deps.db.query<{ seller_id: string }>(
     'SELECT o.seller_id FROM orders o JOIN seller s ON s.id = o.seller_id WHERE o.id = $1 AND s.telegram_chat_id = $2', [orderId, chatId]);
   const sellerId = owner.rows[0]?.seller_id;
   return sellerId ? decideOrder(deps.db, sellerId, orderId, status) : { error: 'not_found' };
 }
 
-/** Accept/decline buttons: only the chat linked to the order's seller can change it. */
+const BUTTON_STATUS: Record<string, SellerOrderStatus> = { acc: 'accepted', dec: 'declined', paid: 'paid', can: 'cancelled' };
+const OUTCOME: Record<SellerOrderStatus, string> = { accepted: '✅ Принят', declined: '❌ Отклонён', paid: '💰 Оплачен (Kaspi)', cancelled: '✖ Отменён' };
+
+/** Order buttons: only the chat linked to the order's seller can press them; each press is one final step. */
 async function handleOrderButton(deps: Deps, update: TgUpdate): Promise<void> {
   const cb = update.callback_query;
-  const match = cb?.data?.match(/^(acc|dec):(\d+)$/);
+  const match = cb?.data?.match(/^(acc|dec|paid|can):(\d+)$/);
   if (!cb || !match || !cb.message) return;
-  const res = await decideFromChat(deps, cb.message.chat.id, match[2]!, match[1] === 'acc' ? 'accepted' : 'declined');
+  const res = await decideFromChat(deps, cb.message.chat.id, match[2]!, BUTTON_STATUS[match[1]!]!);
   if ('error' in res) {
     await deps.telegram.answerCallback(cb.id, res.error === 'already_decided' ? 'Заказ уже обработан' : 'Заказ не найден');
     return;
   }
-  const outcome = res.order.status === 'accepted' ? '✅ Принят' : '❌ Отклонён';
+  const status = res.order.status as SellerOrderStatus;
+  const outcome = OUTCOME[status];
   await deps.telegram.answerCallback(cb.id, outcome);
   if (cb.message.message_id) {
-    // Remove the buttons so the decision cannot be pressed again.
-    await deps.telegram.closeOrderMessage(cb.message.chat.id, cb.message.message_id, `${cb.message.text ?? `Заказ #${res.order.id}`}\n\n${outcome}`);
+    // Replace the buttons with the next allowed step (#96): accepted → paid | cancelled; anything else is final.
+    const next = status === 'accepted'
+      ? [{ text: '💰 Оплачено (Kaspi)', callback_data: `paid:${res.order.id}` }, { text: '✖ Отменить', callback_data: `can:${res.order.id}` }]
+      : [];
+    await deps.telegram.closeOrderMessage(cb.message.chat.id, cb.message.message_id, `${cb.message.text ?? `Заказ #${res.order.number}`}\n\n${outcome}`, next);
   }
 }
 
