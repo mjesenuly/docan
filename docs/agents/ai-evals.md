@@ -17,5 +17,12 @@ Graders: [`apps/api/src/lib/ai-evals.ts`](../../apps/api/src/lib/ai-evals.ts). E
 1. **Rollback advice without a deploy.** When no release was recent (CPU saturation, DB pool down, no evidence), the rule diagnosis still ended with "масштабировать или откатить". A rollback cannot fix those; the recommendation now says so and points to the runbooks.
 2. The Game Day case (API scaled to 0) is in the set as a regression for #120.
 
+## Live-model results
+| Run | Model | Prompt version | Passed | Notes |
+|---|---|---|---:|---|
+| [50077264575](https://github.com/mjesenuly/docan/actions/runs/50077264575), 17 Dec | gemini-3.5-flash-lite | v1 (before tuning) | **5 / 10** | descriptions 4/5 (cake: product name missing); on-call 1/5 — did not cite route/pod/sha, missed the rollback for a real bad deploy, no "Рекомендация" line; fastest answers likely cut by the 400-token limit of a thinking model |
+
+**Changes driven by the live run (#134):** the on-call prompt now requires citing route/pod/sha, a final "Рекомендация:" line, rollback only for a release < 1 h old, and the scale-up command when desiredReplicas = 0; output limits 400 → 1024 tokens (on-call) and 200 → 600 (descriptions); the description prompt requires the full product name and forbids numbers not in the input. Production keeps the **rule diagnosis as fallback**, which passes 5/5 in CI.
+
 ## Not covered yet
 Voice transcription quality (needs a recorded, consented audio set); live-model results are not recorded here until a run with a key has happened.
