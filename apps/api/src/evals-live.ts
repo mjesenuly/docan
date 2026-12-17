@@ -31,7 +31,7 @@ for (const c of load<OncallCase>('oncall.golden.json')) {
 }
 const passed = rows.filter((r) => r.pass).length;
 const report = { model: cfg.geminiModel, at: new Date().toISOString(), passed, total: rows.length, p95ms: rows.map((r) => r.ms).sort((a, b) => a - b)[Math.floor(rows.length * 0.95) - 1] ?? 0, rows };
-writeFileSync('eval-live-report.json', JSON.stringify(report, null, 2));
+writeFileSync(process.env.EVAL_REPORT ?? '/tmp/eval-live-report.json', JSON.stringify(report, null, 2));
 for (const r of rows) process.stdout.write(`${r.pass ? 'PASS' : 'FAIL'} ${r.suite}/${r.id} ${r.ms} ms ${r.failures.join('; ')}\n`);
 process.stdout.write(`${passed}/${rows.length} passed · model ${cfg.geminiModel}\n`);
 process.exit(passed === rows.length ? 0 : 1);
