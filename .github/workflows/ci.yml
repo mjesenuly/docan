@@ -50,7 +50,7 @@ jobs:
 
   e2e:
     # Headless Chromium against the real API + built web (external APIs mocked). Phone viewport.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Playwright 1.57 has no Chromium build for ubuntu 26.04 yet
     timeout-minutes: 15
     services:
       postgres:
@@ -93,7 +93,7 @@ jobs:
         with: { name: e2e-evidence, path: "e2e/test-results\ne2e/report", retention-days: 14 }
       - name: Logs on failure
         if: failure()
-        run: tail -50 /tmp/api.log /tmp/web.log
+        run: tail -n 50 /tmp/api.log /tmp/web.log
   security:
     runs-on: ubuntu-latest
     permissions: { contents: read }
