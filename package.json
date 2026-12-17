@@ -6,7 +6,7 @@
     "build": "npm run build -w apps/api && npm run build -w apps/web",
     "lint": "npm run lint -w apps/api",
     "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
-    "test": "npm test -w apps/api",
+    "test": "npm test -w apps/api && npm test -w apps/web",
     "gen:types": "openapi-typescript docs/specs/openapi.yaml -o apps/web/src/api-types.ts",
     "check:drift": "node tools/check-drift.mjs"
   },
