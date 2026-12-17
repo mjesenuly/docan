@@ -66,7 +66,9 @@ S.append(slide(f"""
  <div class="card"><h3>Стало: Docan для Instagram-продавцов KZ</h3>
   <ul><li>«Сколько стоит?» в директе вместо заказа</li><li>заказы теряются в переписке</li><li>оплату Kaspi сверяют вручную</li></ul>
   <p class="muted" style="margin-top:16px">Покупатель → docan.kz/shop → «Заказать» → продавцу карточка в Telegram с «Принять / Отклонить»</p></div>
-</div>""", part="1 · Продукт"))
+</div>
+<h3 style="margin-top:44px">Как валидировали</h3>
+<div class="flow" style="font-size:21px"><b>gstack office-hours</b><i>→</i><b>CEO · design · eng review</b><i>→</i><b class="h">ИИ: 111 жалоб</b><i>→</i><b>Mom Test: 15</b><i>→</i><b class="h">fake door</b><i>→</i><b>метрики прода</b></div>""", part="1 · Продукт"))
 
 S.append(slide(f"""
 <h2>Как проверяли спрос — честные цифры</h2>
@@ -117,6 +119,7 @@ S.append(slide("""
 
 S.append(slide(f"""
 <h2>AI-native процесс: от телефона до прода</h2>
+<p style="font-size:24px;margin:-8px 0 22px"><b>Порядок:</b> Specs (PRD, OpenAPI) → Skills (13 + 3 своих) → Orchestrator Graph → QA-гейты → Mobile (Telegram /dev) + CI/CD → dev → Approve → prod</p>
 <div class="flow"><b class="h">Telegram: /dev или голос</b><i>→</i><b>Issue · phone-triggered</b><i>→</i><b>Intake: нужно ли?</b><i>→</i><b>PM: спека</b><i>→</i><b>План</b></div>
 <div class="flow" style="margin-top:18px"><i>→</i><b>Dev-агент в ветке</b><i>⇄ ≤3</i><b>QA: lint · types · тесты</b><i>+</i><b class="h">Red-team · Acceptance</b><i>→</i><b>PR + dev.docan.kz</b><i>→</i><b>Approve → прод</b></div>
 <div class="grid3" style="margin-top:56px">
@@ -135,17 +138,37 @@ S.append(slide(f"""
 
 S.append(slide("""
 <h2>Инфраструктура</h2>
-<div class="grid2">
- <div><ul style="font-size:26px">
-  <li><b>docan.kz</b>, app., api., dev., obs. — PS.kz, DNS в Казахстане</li>
-  <li>TLS: Let’s Encrypt через cert-manager, TLS 1.2/1.3, HSTS — <b>SSL Labs A+</b></li>
-  <li>VPS PS.kz Алматы 2 vCPU / 8 GB → <b>k3s</b>, Helm, namespaces dev / prod</li>
-  <li>GHCR + Trivy (блок CRITICAL), пробы, HPA, PDB, non-root, read-only FS</li>
-  <li>Postgres (CloudNativePG) + PgBouncer, Redis; бэкап каждую ночь, восстановление за 4,4 с</li>
-  <li>OTel → Grafana LGTM, RED/USE, алерты в Telegram + ИИ-дежурный</li></ul></div>
- <div class="card"><h3>Выкладка</h3><p style="font-size:25px">merge → build → scan → <b>dev</b> (helm --atomic, авто-откат) → smoke → <b>Approve человеком</b> → prod</p>
- <h3 style="margin-top:22px">Учения на проде (Game Day)</h3><p style="font-size:24px">Убили под — 0 ошибок, замена за 4 с. Выключили API — оповещение в Telegram за <b>96 с</b> с диагнозом ИИ, восстановление 7 с.</p>
- <p style="font-size:22px;margin-top:10px" class="muted">Нашли и исправили: бэкапы не создавались; Grafana теряла правила при перезапуске; ИИ ошибался в причине.</p></div>
+<div style="display:grid;grid-template-columns:1080px 1fr;gap:40px;align-items:start">
+<svg viewBox="0 0 1080 700" width="1080" height="700">
+ <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1b1f3b"/></marker></defs>
+ <g font-size="21" font-weight="600" fill="#1b1f3b">
+ <rect x="0" y="20" width="200" height="84" rx="18" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="100" y="56" text-anchor="middle">Покупатели,</text><text x="100" y="84" text-anchor="middle">продавцы</text>
+ <rect x="0" y="150" width="200" height="96" rx="18" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="100" y="186" text-anchor="middle">DNS PS.kz</text><text x="100" y="214" text-anchor="middle" font-weight="400" font-size="18">docan.kz · app · api</text><text x="100" y="236" text-anchor="middle" font-weight="400" font-size="18">dev · obs</text>
+ <rect x="0" y="330" width="200" height="160" rx="18" fill="#1b1f3b"/><text x="100" y="368" text-anchor="middle" fill="#fff">GitHub Actions</text><text x="100" y="400" text-anchor="middle" fill="#f2b705" font-weight="400" font-size="18">CI · gitleaks · semgrep</text><text x="100" y="426" text-anchor="middle" fill="#f2b705" font-weight="400" font-size="18">GHCR + Trivy</text><text x="100" y="452" text-anchor="middle" fill="#f2b705" font-weight="400" font-size="18">helm → dev → Approve</text><text x="100" y="476" text-anchor="middle" fill="#f2b705" font-weight="400" font-size="18">→ prod</text>
+ <rect x="0" y="560" width="200" height="90" rx="18" fill="#e6e8f7"/><text x="100" y="598" text-anchor="middle">Telegram</text><text x="100" y="626" text-anchor="middle" font-weight="400" font-size="18">алерты + ИИ-дежурный</text>
+ <rect x="260" y="0" width="815" height="695" rx="26" fill="none" stroke="#1b1f3b" stroke-width="3" stroke-dasharray="10 8"/>
+ <text x="290" y="40" font-size="22">VPS PS.kz, Алматы · 2 vCPU / 8 GB · k3s</text>
+ <rect x="290" y="62" width="755" height="70" rx="18" fill="#f2b705"/><text x="667" y="94" text-anchor="middle">NGINX Ingress + cert-manager</text><text x="667" y="120" text-anchor="middle" font-weight="400" font-size="18">Let’s Encrypt · TLS 1.2/1.3 · HSTS · rate limit · SSL Labs A+</text>
+ <rect x="290" y="170" width="440" height="330" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="510" y="204" text-anchor="middle">namespace docan-prod</text>
+ <g font-size="19" font-weight="500">
+ <rect x="312" y="222" width="190" height="62" rx="12" fill="#f3f4f9"/><text x="407" y="250" text-anchor="middle">web (nginx)</text><text x="407" y="274" text-anchor="middle" font-size="16">HPA · PDB</text>
+ <rect x="518" y="222" width="190" height="62" rx="12" fill="#f3f4f9"/><text x="613" y="250" text-anchor="middle">API ×2–4</text><text x="613" y="274" text-anchor="middle" font-size="16">HPA · PDB · пробы</text>
+ <rect x="312" y="300" width="190" height="62" rx="12" fill="#f3f4f9"/><text x="407" y="337" text-anchor="middle">worker (BullMQ)</text>
+ <rect x="518" y="300" width="190" height="62" rx="12" fill="#f3f4f9"/><text x="613" y="337" text-anchor="middle">Redis</text>
+ <rect x="312" y="378" width="396" height="62" rx="12" fill="#f3f4f9"/><text x="510" y="406" text-anchor="middle">PgBouncer → Postgres 17 (CloudNativePG)</text><text x="510" y="430" text-anchor="middle" font-size="16">бэкап каждую ночь · восстановление 4,4 с</text>
+ <text x="510" y="478" text-anchor="middle" font-size="16">non-root · read-only FS · секреты в Secret</text>
+ </g>
+ <rect x="760" y="170" width="285" height="150" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="902" y="204" text-anchor="middle">namespace docan-dev</text><text x="902" y="236" text-anchor="middle" font-weight="400" font-size="18">та же схема, 1 реплика</text><text x="902" y="262" text-anchor="middle" font-weight="400" font-size="18">dev.docan.kz</text><text x="902" y="288" text-anchor="middle" font-weight="400" font-size="18">цель нагрузочных тестов</text>
+ <rect x="760" y="350" width="285" height="150" rx="20" fill="#e6e8f7"/><text x="902" y="384" text-anchor="middle">observability</text><text x="902" y="416" text-anchor="middle" font-weight="400" font-size="18">OTel collector →</text><text x="902" y="442" text-anchor="middle" font-weight="400" font-size="18">Grafana LGTM (obs.)</text><text x="902" y="468" text-anchor="middle" font-weight="400" font-size="18">RED / USE · алерты</text>
+ <rect x="290" y="540" width="755" height="120" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="667" y="576" text-anchor="middle">Внешние API через resilience-слой</text><text x="667" y="608" text-anchor="middle" font-weight="400" font-size="18">Telegram Bot · Stripe (подписанные вебхуки) · Gemini</text><text x="667" y="636" text-anchor="middle" font-weight="400" font-size="18">таймаут · повторы с jitter · circuit breaker · запасной режим</text>
+ </g>
+ <g stroke="#1b1f3b" stroke-width="3" fill="none" marker-end="url(#b)">
+ <path d="M100 104V145"/><path d="M200 70H285"/><path d="M200 410H285"/><path d="M510 132V165"/><path d="M902 132V165"/><path d="M730 420H755"/><path d="M510 500V535"/><path d="M902 500V520H240V605H205"/>
+ </g>
+</svg>
+<div class="card"><h3>Выкладка</h3><p style="font-size:23px">merge → build → scan → <b>dev</b> (helm --atomic, авто-откат) → smoke → <b>Approve человеком</b> → prod</p>
+ <h3 style="margin-top:20px">Game Day на проде</h3><p style="font-size:22px">Убили под — 0 ошибок, замена за 4 с. Выключили API — алерт в Telegram за <b>96 с</b> с диагнозом ИИ, восстановление 7 с.</p>
+ <p style="font-size:20px;margin-top:10px" class="muted">Нашли и исправили: бэкапы не создавались; Grafana теряла правила; ИИ ошибался в причине.</p></div>
 </div>""", part="4 · Инфраструктура и нагрузка"))
 
 rows = "".join(
