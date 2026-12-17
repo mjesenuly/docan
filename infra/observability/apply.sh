@@ -43,7 +43,7 @@ $G/api/v1/provisioning/policies -X PUT -H 'X-Disable-Provenance: true' \
 PROM_UID=$($G/api/datasources | jq -r '.[] | select(.type=="prometheus") | .uid' | head -1)
 rule() { # $1 uid, $2 title, $3 expr, $4 evaluator type, $5 threshold, $6 for, $7 summary
   jq -n --arg uid "$1" --arg title "$2" --arg expr "$3" --arg ev "$4" --argjson th "$5" --arg for "$6" --arg sum "$7" --arg ds "$PROM_UID" '{
-    uid:$uid, title:$title, condition:"B", for:$for, noDataState:"OK", execErrState:"Error",
+    uid:$uid, title:$title, folderUID:"docan", ruleGroup:"prod-slo", orgID:1, condition:"B", for:$for, noDataState:"OK", execErrState:"Error",
     labels:{severity:"page", env:"prod"}, annotations:{summary:$sum, dashboard:"https://obs.docan.kz/d/docan-red"},
     data:[{refId:"A", relativeTimeRange:{from:600,to:0}, datasourceUid:$ds, model:{refId:"A", expr:$expr, instant:true}},
           {refId:"B", datasourceUid:"__expr__", model:{refId:"B", type:"threshold", expression:"A", conditions:[{evaluator:{type:$ev, params:[$th]}}]}}]}'
@@ -52,5 +52,7 @@ HOSTS='host=~"docan.kz|api.docan.kz|app.docan.kz"'
 jq -n --argjson r1 "$(rule prod-api-down 'ProdApiDown' 'sum(k8s_deployment_available{k8s_namespace_name="docan-prod",k8s_deployment_name="docan-api"})' lt 1 1m 'Нет ни одной доступной копии API в проде')" \
       --argjson r2 "$(rule prod-5xx 'ProdHigh5xx' "100 * sum(rate(nginx_ingress_controller_requests_total{$HOSTS,status=~\"5..\"}[2m])) / clamp_min(sum(rate(nginx_ingress_controller_requests_total{$HOSTS}[2m])), 0.001)" gt 5 1m 'Доля ответов 5xx выше 5 %')" \
       --argjson r3 "$(rule prod-p95 'ProdSlowP95' "histogram_quantile(0.95, sum by (le) (rate(nginx_ingress_controller_request_duration_seconds_bucket{$HOSTS}[5m])))" gt 0.5 2m 'p95 задержки выше 500 мс')" \
-  '{title:"prod-slo", interval:"30s", rules:[$r1,$r2,$r3]}' \
-  | $G/api/v1/provisioning/folder/docan/rule-groups/prod-slo -X PUT -H 'X-Disable-Provenance: true' -d @- | jq -r '"rules: \(.message // (.rules | length | tostring))"'
+  '{title:"prod-slo", folderUid:"docan", interval:30, rules:[$r1,$r2,$r3]}' \
+  | $G/api/v1/provisioning/folder/docan/rule-groups/prod-slo -X PUT -H 'X-Disable-Provenance: true' -d @- | jq -c '{rules: (.rules | length?), message, error: (.error // null)}'
+echo "== contact points"; $G/api/v1/provisioning/contact-points | jq -r '.[] | "\(.name) \(.type)"'
+echo "== alert rules"; $G/api/v1/provisioning/alert-rules | jq -r '.[] | "\(.title) for=\(.for)"'

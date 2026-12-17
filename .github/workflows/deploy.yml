@@ -3,7 +3,6 @@ on:
   push: { branches: [main] }
   workflow_dispatch:
 permissions: { contents: read, packages: write }
-concurrency: { group: deploy, cancel-in-progress: false }
 
 env:
   REGISTRY: ghcr.io/mjesenuly
@@ -36,6 +35,8 @@ jobs:
   deploy-dev:
     needs: build
     runs-on: ubuntu-latest
+    # dev ships every merge in order; it never waits behind a prod approval.
+    concurrency: { group: deploy-dev, cancel-in-progress: false }
     environment: { name: dev, url: "https://dev.docan.kz" }
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +60,8 @@ jobs:
   deploy-prod:
     needs: deploy-dev
     runs-on: ubuntu-latest
+    # Only the newest build waits for approval; older pending prod promotions are superseded.
+    concurrency: { group: deploy-prod, cancel-in-progress: true }
     # Human approval gate: the "production" environment requires a reviewer in repo settings.
     environment: { name: production, url: "https://docan.kz" }
     steps:
