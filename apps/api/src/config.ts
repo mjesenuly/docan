@@ -22,6 +22,7 @@ export interface Config {
   geminiApiKey: string;
   geminiModel: string;
   oncallJoinCode: string;
+  loadtestToken: string;
 }
 
 const opt = (name: string, fallback = ''): string => process.env[name] ?? fallback;
@@ -46,5 +47,6 @@ export function loadConfig(): Config {
     geminiApiKey: opt('GEMINI_API_KEY', ''),
     geminiModel: opt('GEMINI_MODEL', 'gemini-2.5-flash'),
     oncallJoinCode: opt('ONCALL_JOIN_CODE', ''),
+    loadtestToken: opt('LOADTEST_TOKEN', ''),
   };
 }

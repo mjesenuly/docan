@@ -50,7 +50,12 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
     for (const m of [r.method].flat()) if (m !== 'HEAD' && r.url.startsWith('/api/v1')) routes.push(`${m} ${r.url}`);
   });
   await app.register(cookie);
-  await app.register(rateLimit, { global: false, redis: deps.redis, nameSpace: 'rl:' });
+  // Load-test generators on dev present a cluster-generated token and skip per-IP limits; never set in prod.
+  const loadtest = deps.cfg.loadtestToken.length >= 24 ? deps.cfg.loadtestToken : null;
+  await app.register(rateLimit, {
+    global: false, redis: deps.redis, nameSpace: 'rl:',
+    allowList: (req) => loadtest !== null && req.headers['x-loadtest-token'] === loadtest,
+  });
 
   app.addHook('preHandler', async (req) => {
     if (req.sellerId) trace.getActiveSpan()?.setAttribute('user.id', req.sellerId);

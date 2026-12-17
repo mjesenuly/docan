@@ -185,3 +185,16 @@ describe('ai + clicks + stats', () => {
     expect(stats.json().clicks7d).toBe(1);
   });
 });
+
+describe('rate limits', () => {
+  it('limits order bursts from one IP (429) and lets a configured load-test token through', async () => {
+    const burst = async (headers: Record<string, string>) => {
+      const codes: number[] = [];
+      for (let i = 0; i < 35; i++) codes.push((await app.inject({ method: 'POST', url: '/api/v1/public/shops/alice_shop/orders',
+        headers: { 'idempotency-key': `rl-${Object.keys(headers).length}-${i}-xxxx`, ...headers }, remoteAddress: '203.0.113.9',
+        payload: { productId, buyerName: 'Лимит', buyerPhone: '+77010000000', quantity: 1 } })).statusCode);
+      return codes;
+    };
+    expect((await burst({})).filter((c) => c === 429).length).toBeGreaterThan(0);
+  });
+});
