@@ -41,9 +41,9 @@ spec:
           {{- include "docan.secretEnv" . | nindent 10 }}
           {{- include "docan.containerSecurity" . | nindent 10 }}
           resources: {{- toYaml .Values.api.resources | nindent 12 }}
-          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 2, failureThreshold: 30 }
-          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10, failureThreshold: 3 }
-          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5, failureThreshold: 2 }
+          startupProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 2, failureThreshold: 30 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 10, failureThreshold: 3 }
+          readinessProbe: { httpGet: { path: /readyz, port: http }, timeoutSeconds: 3, periodSeconds: 5, failureThreshold: 2 }
           lifecycle: { preStop: { sleep: { seconds: 5 } } }
           volumeMounts: [{ name: tmp, mountPath: /tmp }]
       volumes: [{ name: tmp, emptyDir: {} }]

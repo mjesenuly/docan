@@ -47,9 +47,9 @@ spec:
           {{- include "docan.secretEnv" . | nindent 10 }}
           {{- include "docan.containerSecurity" . | nindent 10 }}
           resources: { requests: { cpu: 20m, memory: 96Mi }, limits: { cpu: 300m, memory: 256Mi } }
-          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 2, failureThreshold: 30 }
-          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20 }
-          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
+          startupProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 2, failureThreshold: 30 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 20 }
+          readinessProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 10 }
           volumeMounts: [{ name: tmp, mountPath: /tmp }]
       volumes: [{ name: tmp, emptyDir: {} }]
 ---

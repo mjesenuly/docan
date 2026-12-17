@@ -37,7 +37,7 @@ We call this *probable*: the observability stack (#56) was installed **after** t
 |---|---|---|
 | 1 | Observability: node/pod CPU, memory, restarts; RED/USE dashboards | ✅ done (#56, #57) |
 | 2 | Phone alerts + AI on-call diagnosis for prod down / 5xx / p95 | ✅ done (#58, #59) |
-| 3 | Raise probe `timeoutSeconds` to 3 s for API, web, worker, Redis | ⏳ open |
+| 3 | Raise probe `timeoutSeconds` to 3 s for API, web, worker, Redis, on-call | ✅ done (#63) |
 | 4 | Add USE panel for node disk I/O | ⏳ open |
 | 5 | Avoid approving prod while a dev rollout is running; document in RUNBOOKS | ✅ done (RUNBOOKS, node-level stall) |
 | 6 | Long term: second node or larger VPS so one node is not both control plane and the only worker | ⏳ budget decision |
