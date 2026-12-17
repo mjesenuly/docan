@@ -22,7 +22,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 - name: OTEL_EXPORTER_OTLP_ENDPOINT
   value: {{ .Values.otel.endpoint | quote }}
 - name: OTEL_RESOURCE_ATTRIBUTES
-  value: deployment.environment={{ .Release.Namespace }},service.version={{ .Values.image.tag }}
+  value: service.namespace={{ .Release.Namespace }},deployment.environment={{ .Release.Namespace }},service.version={{ .Values.image.tag }}
 {{- end }}
 {{- define "docan.secretEnv" -}}
 envFrom:

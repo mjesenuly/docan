@@ -23,5 +23,6 @@ if [ -d dashboards ] && ls dashboards/*.json >/dev/null 2>&1; then
       | $G/api/dashboards/db -X POST -d @- | jq -r '"dashboard \(.slug // .message) \(.status // "")"'
   done
 fi
-echo "== metric families seen (sample)"
-curl -s 'http://127.0.0.1:13090/api/v1/label/__name__/values' | jq -r '.data[]' | grep -E '^(http_|k8s_|nginx_|cnpg_|container_|db_|redis_)' | sed 's/_bucket$//;s/_count$//;s/_sum$//' | sort -u | head -120
+echo "== metric families (non-postgres)"
+curl -s 'http://127.0.0.1:13090/api/v1/label/__name__/values' | jq -r '.data[]' | grep -E '^(http_|k8s_|nginx_ingress_controller_req|db_|target_info)' | sed 's/_bucket$//;s/_count$//;s/_sum$//' | sort -u | head -80
+echo "== jobs"; curl -s 'http://127.0.0.1:13090/api/v1/label/job/values' | jq -r '.data[]'
