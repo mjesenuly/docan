@@ -10,6 +10,7 @@ Date: 17 Dec 2026. Currency: tenge (₸). Tags: **B** billed, **M** measured, **
 | Container registry (GHCR), CI and load generators (GitHub Actions, public repository) | 0 ₸ | B |
 | TLS (Let's Encrypt), Telegram Bot API | 0 ₸ | B |
 | Gemini (product descriptions, voice transcription), current usage | ≈ 0 ₸ (free tier) | M |
+| Phone → dev agent runs (Gemini free tier, 7 runs on #140, ≈ 0.26 M tokens counted by the journal across the runs that reached a model) | 0 ₸ | M |
 | Stripe | 0 ₸ (test mode) | B |
 | **Total** | **≈ 30 230 ₸ / month** | |
 
