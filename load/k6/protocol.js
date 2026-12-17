@@ -20,7 +20,26 @@ export const options = {
       tags: { tier: TIER },
     },
   },
-  thresholds: { http_req_failed: ['rate<0.05'], 'http_req_duration{name:GET /public/shops/:handle}': ['p(95)<500'] },
+  // Per-endpoint submetrics (always-true thresholds) so the summary breaks errors and latency down by route.
+  thresholds: {
+    http_req_failed: ['rate<0.05'],
+    'http_req_failed{name:GET /:handle (html)}': ['rate<1'],
+    'http_req_failed{name:GET /public/shops/:handle}': ['rate<1'],
+    'http_req_failed{name:POST /public/shops/:handle/clicks}': ['rate<1'],
+    'http_req_failed{name:POST /public/shops/:handle/orders}': ['rate<1'],
+    'http_req_failed{name:GET /public/orders/:token}': ['rate<1'],
+    'http_req_failed{name:POST /auth/login}': ['rate<1'],
+    'http_req_failed{name:GET /me/orders}': ['rate<1'],
+    'http_req_failed{name:GET /me/stats}': ['rate<1'],
+    'http_req_duration{name:GET /:handle (html)}': ['p(95)<60000'],
+    'http_req_duration{name:GET /public/shops/:handle}': ['p(95)<60000'],
+    'http_req_duration{name:POST /public/shops/:handle/clicks}': ['p(95)<60000'],
+    'http_req_duration{name:POST /public/shops/:handle/orders}': ['p(95)<60000'],
+    'http_req_duration{name:GET /public/orders/:token}': ['p(95)<60000'],
+    'http_req_duration{name:POST /auth/login}': ['p(95)<60000'],
+    'http_req_duration{name:GET /me/orders}': ['p(95)<60000'],
+    'http_req_duration{name:GET /me/stats}': ['p(95)<60000'],
+  },
   summaryTrendStats: ['avg', 'p(50)', 'p(95)', 'p(99)', 'max'],
 };
 

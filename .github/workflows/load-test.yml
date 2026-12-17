@@ -52,8 +52,15 @@ jobs:
             browser.js > /tmp/browser.log 2>&1 &
           BPID=$!
           k6 run -q -e TIER=${{ matrix.tier }} -e RATE=$RATE -e DURATION=${{ inputs.duration }} protocol.js || echo "thresholds crossed (recorded in summary)"
-          wait $BPID || echo "browser thresholds crossed"
-          tail -5 /tmp/browser.log || true
+          wait $BPID || echo "browser run ended with non-zero (thresholds or timeout)"
+          tail -15 /tmp/browser.log || true
+          echo "== protocol summary ${{ matrix.tier }}"
+          jq -c '{rps: .metrics.http_reqs.values.rate, reqs: .metrics.http_reqs.values.count, failed: .metrics.http_req_failed.values.rate,
+                  p50: .metrics.http_req_duration.values["p(50)"], p95: .metrics.http_req_duration.values["p(95)"], p99: .metrics.http_req_duration.values["p(99)"],
+                  vus_max: .metrics.vus_max.values.max, dropped: (.metrics.dropped_iterations.values.count // 0)}' summary-${{ matrix.tier }}.json || true
+          jq -r '.metrics | to_entries[] | select(.key|startswith("http_req_failed{") or startswith("http_req_duration{")) | "\(.key) \(.value.values | tostring)"' summary-${{ matrix.tier }}.json || true
+          jq -r '.root_group.checks[]? | "check \(.name) pass=\(.passes) fail=\(.fails)"' summary-${{ matrix.tier }}.json || true
+          echo "== browser summary"; jq -c '{lcp_p95: .metrics.browser_web_vital_lcp.values["p(95)"], fcp_p95: .metrics.browser_web_vital_fcp.values["p(95)"], iterations: .metrics.iterations.values.count, checks: .metrics.checks.values}' browser-${{ matrix.tier }}.json || true
           echo "END=$(date +%s)" >> "$GITHUB_ENV"
       - name: Server-side metrics for the tier window
         if: always()
@@ -75,6 +82,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: artifacts }
-      - run: python3 load/report.py && cat tiers.md >> "$GITHUB_STEP_SUMMARY"
+      - run: python3 load/report.py && cat tiers.md >> "$GITHUB_STEP_SUMMARY" && echo "== TIERS TABLE" && cat tiers.md
       - uses: actions/upload-artifact@v4
         with: { name: load-report, path: tiers.md }
