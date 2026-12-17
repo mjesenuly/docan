@@ -24,6 +24,12 @@ const setStatus = async (token: string, status: string) => {
 };
 
 describe('#110 stock per product', () => {
+  it('regression (found by E2E #123): the shop JSON is not cached by the browser, so stock is never stale', async () => {
+    const r = await app.inject({ url: '/api/v1/public/shops/gina_shop' });
+    expect(r.headers['cache-control']).toMatch(/no-cache/);
+    expect(r.headers['cache-control']).not.toMatch(/max-age=[1-9]/);
+  });
+
   it('the last item cannot be sold twice; a declined order returns it', async () => {
     expect(await shopProduct(dress)).toMatchObject({ inStock: true, stock: 1 });
     const first = await order(dress);
