@@ -58,13 +58,13 @@ svg text { font-family: Manrope; }
 <div class="grid3">
  <div class="card kpi"><div class="big">15</div><span>интервью с продавцами по Mom Test</span></div>
  <div class="card kpi"><div class="big">111</div><span>жалоб на Linktree / Taplink / Hipolink разобрано</span></div>
- <div class="card kpi"><div class="big">13</div><span>кликов «Забронировать» на тарифы (fake door)</span></div>
+ <div class="card kpi"><div class="big">15</div><span>кликов «Забронировать» на тарифы (fake door)</span></div>
 </div>
 <div class="grid2" style="margin-top:36px">
  <div><h3>Что сказали продавцы</h3><p style="font-size:25px">10 из 15: заказы и оплаты живут в переписке и памяти — забывают, путают, пропускают чек. 5 из 15: двойные продажи из-за ручного учёта. Kaspi — у всех.</p>
  <p style="font-size:25px;margin-top:10px"><b>Опровергнуто:</b> 6 из 15 уже пробовали сайт/бот/форму — покупатели вернулись в директ.</p></div>
  <div><h3>Что сделали в тот же день</h3><p style="font-size:25px">Наличие товара (#110) · ссылка на товар для ответа в директе (#111) · «Оплачено (Kaspi)» (#96).</p>
- <p class="muted" style="font-size:22px;margin-top:10px">Kill-критерии: боль ✅ (5 из 15), обязательство ❌ пока 1 новая витрина из 3 нужных. Прод: 5 витрин · 27 заказов · 17 покупателей.</p></div>
+ <p class="muted" style="font-size:22px;margin-top:10px">Kill-критерии: боль ✅ (5 из 15), обязательство ❌ пока 1 новая витрина из 3 нужных. Прод: 5 витрин · 29 заказов · 18 покупателей.</p></div>
 </div></section><section class="s "><div class=part>1 · Продукт</div>
 <h2>Быстрые итерации и экономика</h2>
 <div class="grid2">
@@ -97,12 +97,13 @@ svg text { font-family: Manrope; }
 <p class="muted" style="font-size:24px">Каждый внешний вызов: таймаут + повторы с jitter + circuit breaker + запасной режим. Вебхуки проверяют подпись и дубли. Заказы идемпотентны, запросы ограничены seller_id (IDOR).</p></section><section class="s "><div class=part>2 · Архитектура и ИИ-процесс</div>
 <h2>AI-native процесс: от телефона до прода</h2>
 <div class="flow"><b class="h">Telegram: /dev или голос</b><i>→</i><b>Issue · phone-triggered</b><i>→</i><b>Intake: нужно ли?</b><i>→</i><b>PM: спека</b><i>→</i><b>План</b></div>
-<div class="flow" style="margin-top:18px"><i>→</i><b>Dev-агент в ветке</b><i>⇄ ≤3</i><b>QA: lint · types · тесты</b><i>+</i><b class="h">Red-team</b><i>→</i><b>PR + dev.docan.kz</b><i>→</i><b>Approve → прод</b></div>
+<div class="flow" style="margin-top:18px"><i>→</i><b>Dev-агент в ветке</b><i>⇄ ≤3</i><b>QA: lint · types · тесты</b><i>+</i><b class="h">Red-team · Acceptance</b><i>→</i><b>PR + dev.docan.kz</b><i>→</i><b>Approve → прод</b></div>
 <div class="grid3" style="margin-top:56px">
  <div class="card"><h3>Спецификации</h3><p style="font-size:24px">PRD, архитектура, модель данных, OpenAPI — единый источник правды. CI падает, если код и контракт разошлись.</p></div>
  <div class="card"><h3>Скиллы</h3><p style="font-size:24px">13 с GitHub (TDD, verification, k6, gstack…) + 3 своих: bug→PR, contract change, incident triage.</p></div>
  <div class="card"><h3>Гарантии</h3><p style="font-size:24px">Тесты до кода (TDD), E2E в Chromium на каждый PR, журнал этапов и бюджет $3 на запуск. Gitleaks, Semgrep, Trivy, сложность ≤ 12.</p></div>
-</div></section><section class="s dark"><div class=part>3 · Демо</div>
+</div>
+<p style="font-size:22px;margin-top:28px"><b>Честно:</b> 7 реальных запусков с телефона (задача #140, Gemini free, $0). Конвейер прошёл все стадии до QA; один «ложный зелёный» (только миграция) пойман и закрыт → добавили acceptance-проверку. Последний запуск: 3 попытки, тесты не прошли → эскалация человеку. До dev фича с телефона пока не дошла.</p></section><section class="s dark"><div class=part>3 · Демо</div>
 <h2>Демо: одна главная фича</h2>
 <div class="grid2" style="align-items:center">
  <div><ol style="padding-left:40px"><li>Покупатель открывает <b>docan.kz/shop</b> с телефона</li><li>«Заказать» → имя, телефон → заказ №N</li><li>Продавцу в Telegram: карточка с «Принять / Отклонить»</li><li>«Принять» → у покупателя статус и кнопка оплаты</li><li>Оплата → продавцу «💳 оплачен»</li></ol></div>

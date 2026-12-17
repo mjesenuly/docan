@@ -24,9 +24,11 @@ Graders: [`apps/api/src/lib/ai-evals.ts`](../../apps/api/src/lib/ai-evals.ts). E
 
 | [50079799608](https://github.com/mjesenuly/docan/actions/runs/50079799608), 17 Dec | gemini-3.5-flash-lite | v2 (#134) | **6 / 10** | descriptions 5/5; on-call 1/5 by the old grader. Review of the answers: 2 failures were **grader bugs** ("коммит не связан" read as blaming; trailing "." read as part of a route); real model errors: CPU saturation not named, and with no evidence the model **invented** "desiredReplicas = 0" |
 
+| [50101134652](https://github.com/mjesenuly/docan/actions/runs/50101134652), 17 Dec | gemini-3.5-flash-lite | v3 (#137) | **8 / 10** | descriptions 5/5; on-call 3/5: scale-to-zero, bad-deploy rollback and CPU saturation now correct. Still failing: the DB-pool case does not cite the crashing pod; with **no evidence** the model still invents "desiredReplicas = 0" and a scale-up command, so the rule diagnosis stays the production fallback |
+
 **Changes driven by the live run (#134):** the on-call prompt now requires citing route/pod/sha, a final "Рекомендация:" line, rollback only for a release < 1 h old, and the scale-up command when desiredReplicas = 0; output limits 400 → 1024 tokens (on-call) and 200 → 600 (descriptions); the description prompt requires the full product name and forbids numbers not in the input. Production keeps the **rule diagnosis as fallback**, which passes 5/5 in CI.
 
-**Round 2 (#137):** grader fixed (negation, alternatives such as "до нуля" / commit title, punctuation) and made **stricter**: it now fails any answer that claims a scale-down not present in the evidence. Prompt v3: name CPU saturation when nodeCpuCores > 1.6; never assert fields that are absent. The next live run is recorded below after the final production approval.
+**Round 2 (#137):** grader fixed (negation, alternatives such as "до нуля" / commit title, punctuation) and made **stricter**: it now fails any answer that claims a scale-down not present in the evidence. Prompt v3: name CPU saturation when nodeCpuCores > 1.6; never assert fields that are absent. Its live run (50101134652) is in the table above.
 
 ## Not covered yet
-Voice transcription quality (needs a recorded, consented audio set); live-model results are not recorded here until a run with a key has happened.
+Voice transcription quality (needs a recorded, consented audio set); the no-evidence hallucination is the open model issue.

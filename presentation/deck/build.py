@@ -118,12 +118,13 @@ S.append(slide("""
 S.append(slide(f"""
 <h2>AI-native процесс: от телефона до прода</h2>
 <div class="flow"><b class="h">Telegram: /dev или голос</b><i>→</i><b>Issue · phone-triggered</b><i>→</i><b>Intake: нужно ли?</b><i>→</i><b>PM: спека</b><i>→</i><b>План</b></div>
-<div class="flow" style="margin-top:18px"><i>→</i><b>Dev-агент в ветке</b><i>⇄ ≤3</i><b>QA: lint · types · тесты</b><i>+</i><b class="h">Red-team</b><i>→</i><b>PR + dev.docan.kz</b><i>→</i><b>Approve → прод</b></div>
+<div class="flow" style="margin-top:18px"><i>→</i><b>Dev-агент в ветке</b><i>⇄ ≤3</i><b>QA: lint · types · тесты</b><i>+</i><b class="h">Red-team · Acceptance</b><i>→</i><b>PR + dev.docan.kz</b><i>→</i><b>Approve → прод</b></div>
 <div class="grid3" style="margin-top:56px">
  <div class="card"><h3>Спецификации</h3><p style="font-size:24px">PRD, архитектура, модель данных, OpenAPI — единый источник правды. CI падает, если код и контракт разошлись.</p></div>
  <div class="card"><h3>Скиллы</h3><p style="font-size:24px">{D['skills_gh']} с GitHub (TDD, verification, k6, gstack…) + {D['skills_own']} своих: bug→PR, contract change, incident triage.</p></div>
  <div class="card"><h3>Гарантии</h3><p style="font-size:24px">Тесты до кода (TDD), E2E в Chromium на каждый PR, журнал этапов и бюджет $3 на запуск. Gitleaks, Semgrep, Trivy, сложность ≤ 12.</p></div>
-</div>""", part="2 · Архитектура и ИИ-процесс"))
+</div>
+<p style="font-size:22px;margin-top:28px"><b>Честно:</b> 7 реальных запусков с телефона (задача #140, Gemini free, $0). Конвейер прошёл все стадии до QA; один «ложный зелёный» (только миграция) пойман и закрыт → добавили acceptance-проверку. Последний запуск: 3 попытки, тесты не прошли → эскалация человеку. До dev фича с телефона пока не дошла.</p>""", part="2 · Архитектура и ИИ-процесс"))
 
 S.append(slide(f"""
 <h2>Демо: одна главная фича</h2>

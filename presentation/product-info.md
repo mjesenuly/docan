@@ -20,10 +20,10 @@ Track B #19 (Linktree / Stan Store) → **Kazakhstan edition** (Kaspi links, Tel
 | 2. Fake door | live pricing: Start / Pro / Business clicks **4 / 4 / 5** (team + acquaintances) | `validation.md` |
 | 4. Pain mining | **111** competitor complaints → 12 themes → product decisions | `pain-mining.md` |
 
-## Traction (prod, aggregate, no PII — `Report — traction` workflow)
+## Traction (prod, aggregate, no PII — `Report — traction` workflow, run 50101140548, 17 Dec 21:50)
 | Shops | With products | Telegram connected | Orders | Accepted/paid | Distinct buyers | Pricing clicks | Active 7d | Aha (accepted order) |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 5 | 3 | 3 | 27 | 20 | 17 | 13 | 5 | 2 |
+| 5 | 3 | 3 | 29 | 21 | 18 | 15 | 5 | 2 |
 4 of 5 shops are the team's; 1 was created after the interviews. The funnel (UTM → signup → first product → first accepted order → Day-7 retention) is instrumented end to end (`infra/reports/traction.sql`); Day-7 retention cannot be measured yet (no shop is 7 days old). Demand is **not** yet proven; the 20-external-users target is not met.
 
 ## Fast iteration (< 24 h) — 21 cycles in `CHANGELOG.md`
