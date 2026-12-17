@@ -8,6 +8,7 @@
     "start": "node --import ./dist/telemetry.js dist/server.js",
     "worker": "node --import ./dist/telemetry.js dist/worker.js",
     "migrate": "node dist/migrate.js",
+    "oncall": "node dist/oncall.js",
     "lint": "eslint src test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"

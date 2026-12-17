@@ -21,6 +21,7 @@ export interface Config {
   stripeWebhookSecret: string;
   geminiApiKey: string;
   geminiModel: string;
+  oncallJoinCode: string;
 }
 
 const opt = (name: string, fallback = ''): string => process.env[name] ?? fallback;
@@ -44,5 +45,6 @@ export function loadConfig(): Config {
     stripeWebhookSecret: opt('STRIPE_WEBHOOK_SECRET', ''),
     geminiApiKey: opt('GEMINI_API_KEY', ''),
     geminiModel: opt('GEMINI_MODEL', 'gemini-2.5-flash'),
+    oncallJoinCode: opt('ONCALL_JOIN_CODE', ''),
   };
 }
