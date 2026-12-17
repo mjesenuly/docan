@@ -12,6 +12,7 @@ jobs:
       - name: Restore dev backup into an isolated Postgres; verify prod archive only
         env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}" }
         run: |
+          set -o pipefail
           install -m 600 /dev/null ~/key
           if printf '%s' "$SSH_KEY" | grep -q 'BEGIN OPENSSH'; then printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/key; else printf '%s' "$SSH_KEY" | tr -d '\r\n ' | base64 -d > ~/key; fi
           mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
