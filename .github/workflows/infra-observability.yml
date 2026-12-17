@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths: ["infra/observability/**", ".github/workflows/infra-observability.yml"]
   workflow_dispatch:
+  # Grafana in the LGTM container keeps alert rules/contact points on ephemeral storage. The chaos drill on
+  # 17 Dec found them gone after LGTM restarts, so no alert fired (#115). Re-provision idempotently every 15 min.
+  schedule: [{ cron: "7,22,37,52 * * * *" }]
 permissions: { contents: read }
 concurrency: { group: observability, cancel-in-progress: false }
 jobs:
