@@ -1,0 +1,20 @@
+name: Report — traction (aggregate, no PII)
+on:
+  workflow_dispatch:
+  schedule: [{ cron: "0 3 * * *" }]
+permissions: { contents: read }
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aggregate funnel from prod (read-only transaction)
+        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}" }
+        run: |
+          install -m 600 /dev/null ~/key
+          if printf '%s' "$SSH_KEY" | grep -q 'BEGIN OPENSSH'; then printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/key; else printf '%s' "$SSH_KEY" | tr -d '\r\n ' | base64 -d > ~/key; fi
+          mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          { echo "BEGIN TRANSACTION READ ONLY;"; cat infra/reports/traction.sql; echo "COMMIT;"; } | \
+            ssh -i ~/key deploy@"$HOST" "KUBECONFIG=/home/deploy/.kube/config kubectl -n docan-prod exec -i docan-pg-1 -c postgres -- psql -U postgres -d app -A -F ' | ' -t -q" | tee report.txt
+          { echo '| metric | value |'; echo '|---|---|'; sed 's/^/| /;s/$/ |/' report.txt; } >> "$GITHUB_STEP_SUMMARY"
