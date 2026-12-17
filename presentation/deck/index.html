@@ -56,18 +56,20 @@ svg text { font-family: Manrope; }
 </div></section><section class="s "><div class=part>1 · Продукт</div>
 <h2>Как проверяли спрос — честные цифры</h2>
 <div class="grid3">
- <div class="card kpi"><div class="big">0</div><span>интервью по Mom Test (цель 15)</span></div>
+ <div class="card kpi"><div class="big">15</div><span>интервью с продавцами по Mom Test</span></div>
  <div class="card kpi"><div class="big">111</div><span>жалоб на Linktree / Taplink / Hipolink разобрано</span></div>
  <div class="card kpi"><div class="big">13</div><span>кликов «Забронировать» на тарифы (fake door)</span></div>
 </div>
-<div class="grid2" style="margin-top:40px">
- <div><h3>Прод за первые сутки</h3><p>4 витрины · 21 заказ · 15 покупателей · 15 принято</p><p class="muted">Пока в основном команда и знакомые: воронка работает, спрос не доказан.</p></div>
- <div><h3>Что вынесли из жалоб</h3><p>Деньги «застревают» у платформы → Kaspi-ссылка ведёт прямо к продавцу. Платные базовые функции → фото бесплатно. Лишний клик → заказ прямо на витрине.</p></div>
+<div class="grid2" style="margin-top:36px">
+ <div><h3>Что сказали продавцы</h3><p style="font-size:25px">10 из 15: заказы и оплаты живут в переписке и памяти — забывают, путают, пропускают чек. 5 из 15: двойные продажи из-за ручного учёта. Kaspi — у всех.</p>
+ <p style="font-size:25px;margin-top:10px"><b>Опровергнуто:</b> 6 из 15 уже пробовали сайт/бот/форму — покупатели вернулись в директ.</p></div>
+ <div><h3>Что сделали в тот же день</h3><p style="font-size:25px">Наличие товара (#110) · ссылка на товар для ответа в директе (#111) · «Оплачено (Kaspi)» (#96).</p>
+ <p class="muted" style="font-size:22px;margin-top:10px">Kill-критерии: боль ✅ (5 из 15), обязательство ❌ пока 1 новая витрина из 3 нужных. Прод: 5 витрин · 27 заказов · 17 покупателей.</p></div>
 </div></section><section class="s "><div class=part>1 · Продукт</div>
 <h2>Быстрые итерации и экономика</h2>
 <div class="grid2">
- <div><h3>10+ циклов «отзыв → выкладка» &lt; 24 ч</h3>
- <ul style="font-size:26px"><li>оплатили отклонённый заказ → оплата только после «Принять» (TDD)</li><li>кнопки Telegram не исчезали → решение окончательное</li><li>«Подключить Telegram» не работала на телефоне → та же вкладка</li><li>номера заказов с пропусками → свои у каждой витрины</li><li>фото по ссылке → из галереи, сжатие в браузере</li></ul>
+ <div><h3>21 циклов «отзыв → выкладка» &lt; 24 ч</h3>
+ <ul style="font-size:25px"><li>интервью: платье продали дважды → наличие товара (8 мин)</li><li>оплатили отклонённый заказ → оплата только после «Принять» (TDD)</li><li>окно оплаты не закрылось после Kaspi → сессия Stripe закрывается</li><li>E2E в Chromium нашёл устаревшее наличие → исправлено за 7 мин</li><li>учения: ИИ-дежурный винил релиз → видит ручное выключение</li></ul>
  <p class="muted">Всё в CHANGELOG.md, у каждого — задача, падающий тест, PR</p></div>
  <div class="card"><h3>Юнит-экономика (₸ / мес на активного продавца)</h3>
  <table><tr><th>Продавцов</th><th>Затраты</th><th>ARPU</th><th>Маржа</th></tr>
@@ -99,7 +101,7 @@ svg text { font-family: Manrope; }
 <div class="grid3" style="margin-top:56px">
  <div class="card"><h3>Спецификации</h3><p style="font-size:24px">PRD, архитектура, модель данных, OpenAPI — единый источник правды. CI падает, если код и контракт разошлись.</p></div>
  <div class="card"><h3>Скиллы</h3><p style="font-size:24px">13 с GitHub (TDD, verification, k6, gstack…) + 3 своих: bug→PR, contract change, incident triage.</p></div>
- <div class="card"><h3>Гарантии</h3><p style="font-size:24px">Журнал этапов (SQLite), бюджет $3 и токены на запуск, эскалация, $/фича в FINOPS.md. Gitleaks, Semgrep, Trivy, сложность ≤ 12.</p></div>
+ <div class="card"><h3>Гарантии</h3><p style="font-size:24px">Тесты до кода (TDD), E2E в Chromium на каждый PR, журнал этапов и бюджет $3 на запуск. Gitleaks, Semgrep, Trivy, сложность ≤ 12.</p></div>
 </div></section><section class="s dark"><div class=part>3 · Демо</div>
 <h2>Демо: одна главная фича</h2>
 <div class="grid2" style="align-items:center">
@@ -110,13 +112,14 @@ svg text { font-family: Manrope; }
 <div class="grid2">
  <div><ul style="font-size:26px">
   <li><b>docan.kz</b>, app., api., dev., obs. — PS.kz, DNS в Казахстане</li>
-  <li>TLS: Let’s Encrypt через cert-manager, TLS 1.2/1.3, HSTS</li>
+  <li>TLS: Let’s Encrypt через cert-manager, TLS 1.2/1.3, HSTS — <b>SSL Labs A+</b></li>
   <li>VPS PS.kz Алматы 2 vCPU / 8 GB → <b>k3s</b>, Helm, namespaces dev / prod</li>
   <li>GHCR + Trivy (блок CRITICAL), пробы, HPA, PDB, non-root, read-only FS</li>
-  <li>Postgres (CloudNativePG) + PgBouncer, Redis, бэкап каждую ночь + учение восстановления</li>
+  <li>Postgres (CloudNativePG) + PgBouncer, Redis; бэкап каждую ночь, восстановление за 4,4 с</li>
   <li>OTel → Grafana LGTM, RED/USE, алерты в Telegram + ИИ-дежурный</li></ul></div>
  <div class="card"><h3>Выкладка</h3><p style="font-size:25px">merge → build → scan → <b>dev</b> (helm --atomic, авто-откат) → smoke → <b>Approve человеком</b> → prod</p>
- <h3 style="margin-top:26px">Учения</h3><p style="font-size:25px">Постмортем №1 (таймауты проб при наложении выкладок), 502 при выкладке найден и исправлен, ранбуки на 5 аварий.</p></div>
+ <h3 style="margin-top:22px">Учения на проде (Game Day)</h3><p style="font-size:24px">Убили под — 0 ошибок, замена за 4 с. Выключили API — оповещение в Telegram за <b>96 с</b> с диагнозом ИИ, восстановление 7 с.</p>
+ <p style="font-size:22px;margin-top:10px" class="muted">Нашли и исправили: бэкапы не создавались; Grafana теряла правила при перезапуске; ИИ ошибался в причине.</p></div>
 </div></section><section class="s "><div class=part>4 · Инфраструктура и нагрузка</div>
 <h2>Нагрузка 1K → 100K пользователей</h2>
 <div class="grid2" style="grid-template-columns:1.25fr 1fr">

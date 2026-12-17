@@ -13,20 +13,21 @@ Track B #19 (Linktree / Stan Store) → **Kazakhstan edition** (Kaspi links, Tel
 ## Validation (requirement 1.2–1.4) — honest status, 17 Dec
 | Method | Result | Evidence |
 |---|---|---|
-| gstack reviews | office-hours, CEO, design, eng reviews; pivot cut live audio, recording, GitHub publishing | `docs/product/*-review.md`, `pivot.md` |
-| Mom Test interviews | **15** real sellers (one interviewer, paraphrased notes); 2 of 3 kill gates met/open | `cusdev-script.md`, `cusdev-log.md`, `cusdev-synthesis.md` |
+| gstack reviews | Docan office-hours, CEO, design, eng reviews, each with what was cut/changed (pre-pivot ones archived) | `docs/product/*-review.md`, `pre-pivot/`, `pivot.md` |
+| Competitive teardown | Linktree, Taplink, Hipolink: pricing, take on sales, onboarding, retention hooks, unit economics; kill criteria | `competitors.md` |
+| Mom Test interviews | **15** real Instagram sellers (one interviewer, paraphrased notes). Pains: status in chat/memory 10/15, manual stock 5/15; Kaspi everywhere. Invalidated: 6/15 saw buyers return to DMs from sites/bots. Kill gates: pain ✅, commitment ❌ (1 of 3), onboarding time open | `cusdev-script.md`, `cusdev-log.md`, `cusdev-synthesis.md` |
 | 1. Anti-wrapper | done: page, orders, push decision, shared state, history, IDOR — a chat prompt cannot do these | `anti-wrapper.md` |
 | 2. Fake door | live pricing: Start / Pro / Business clicks **4 / 4 / 5** (team + acquaintances) | `validation.md` |
-| 4. Pain mining | **16** competitor complaints → 6 themes → product decisions (target 100) | `pain-mining.md` |
+| 4. Pain mining | **111** competitor complaints → 12 themes → product decisions | `pain-mining.md` |
 
 ## Traction (prod, aggregate, no PII — `Report — traction` workflow)
-| Shops | With products | Telegram connected | Orders | Accepted/paid | Distinct buyers | Pricing clicks |
-|---:|---:|---:|---:|---:|---:|---:|
-| 4 | 2 | 3 | 21 | 15 | 15 | 13 |
-Mostly the team and acquaintances on day 1: the funnel (UTM → signup → first product → first order) is instrumented end to end; demand is **not** yet proven.
+| Shops | With products | Telegram connected | Orders | Accepted/paid | Distinct buyers | Pricing clicks | Active 7d | Aha (accepted order) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 5 | 3 | 3 | 27 | 20 | 17 | 13 | 5 | 2 |
+4 of 5 shops are the team's; 1 was created after the interviews. The funnel (UTM → signup → first product → first accepted order → Day-7 retention) is instrumented end to end (`infra/reports/traction.sql`); Day-7 retention cannot be measured yet (no shop is 7 days old). Demand is **not** yet proven; the 20-external-users target is not met.
 
-## Fast iteration (< 24 h) — 11 cycles in `CHANGELOG.md`
-Feedback → labeled issue → failing test → fix → dev → approval → prod, **2–14 minutes** per cycle: final decisions in Telegram, phone-safe Telegram connect, multi-shop chat, redesign + grid/list, gallery photos, shop photo, **payment only after acceptance**, per-shop order numbers, field validation, 502 during rollouts.
+## Fast iteration (< 24 h) — 21 cycles in `CHANGELOG.md`
+Feedback → labeled issue → failing test → fix → dev → approval → prod; most cycles **1–14 minutes**, all under 24 h. Sources: team and first users on the live site, **seller interviews** (stock #110 in 8 min, DM product link #111), load test (502 on rollout), E2E (stale stock), backup drill (backups were failing), Game Day (AI diagnosis blamed a deploy).
 
 ## Unit economics (`docs/product/unit-economics.md`)
 | Active sellers | Cost / seller / month | ARPU | Gross margin |
