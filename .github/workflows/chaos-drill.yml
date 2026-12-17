@@ -1,0 +1,41 @@
+name: Drill — chaos on prod (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      scenario: { description: "pod-kill | api-down", required: true, type: choice, options: [pod-kill, api-down] }
+      hold_seconds: { description: "api-down: how long the API stays at 0 replicas", required: false, default: "180" }
+      confirm: { description: "Type PROD to run against production", required: true }
+permissions: { contents: read }
+concurrency: { group: chaos-prod, cancel-in-progress: false }
+jobs:
+  chaos:
+    if: inputs.confirm == 'PROD'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run scenario while probing the public API every second
+        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}", SC: "${{ inputs.scenario }}", HOLD: "${{ inputs.hold_seconds }}" }
+        run: |
+          set -o pipefail
+          install -m 600 /dev/null ~/key
+          if printf '%s' "$SSH_KEY" | grep -q 'BEGIN OPENSSH'; then printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/key; else printf '%s' "$SSH_KEY" | tr -d '\r\n ' | base64 -d > ~/key; fi
+          mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          # External probe: what a buyer would see (public shop API through NGINX + TLS).
+          ( while true; do echo "$(date -u +%H:%M:%S) $(curl -s -o /dev/null -m 3 -w '%{http_code}' https://docan.kz/api/v1/public/shops/docan)"; sleep 1; done ) > probe.txt &
+          PROBE=$!
+          sleep 10
+          tar czf - infra/chaos | ssh -i ~/key deploy@"$HOST" "rm -rf chaos && mkdir chaos && tar xzf - -C chaos"
+          ssh -i ~/key deploy@"$HOST" "bash chaos/infra/chaos/run.sh $SC $HOLD" | tee run.txt
+          sleep 20; kill $PROBE
+          if [ "$SC" = api-down ]; then sleep 60; fi
+          ssh -i ~/key deploy@"$HOST" "KUBECONFIG=/home/deploy/.kube/config kubectl -n docan-prod logs deploy/docan-oncall --since=15m" \
+            | grep -E '"msg":"oncall page"|page failed' | sed -E 's/.*"time":([0-9]+).*"alert":"([^"]*)".*"status":"([^"]*)".*"diagnosis":"([^"]*)".*"chats":([0-9]+).*/ts_ms=\1 alert=\2 status=\3 diagnosis=\4 chats=\5/' > pages.txt || true
+          {
+            echo "## Chaos drill: $SC"; echo '```'; cat run.txt; echo '```'
+            echo "### Public API probe (1/s)"; echo '```'
+            echo "total=$(wc -l < probe.txt) ok=$(grep -c ' 200$' probe.txt || true) failed=$(grep -vc ' 200$' probe.txt || true)"
+            grep -v ' 200$' probe.txt | sed -n '1p;$p' | sed 's/^/first\/last failure: /' || true
+            echo '```'
+            echo "### On-call pages (oncall service log)"; echo '```'; cat pages.txt; echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

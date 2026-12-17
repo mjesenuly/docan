@@ -23,6 +23,7 @@ spec:
           {{- include "docan.containerSecurity" . | nindent 10 }}
           resources: {{- toYaml .Values.worker.resources | nindent 12 }}
           startupProbe: { exec: { command: ["node", "-e", "process.exit(0)"] }, timeoutSeconds: 3, periodSeconds: 5, failureThreshold: 6 }
+          startupProbe: { exec: { command: ["sh", "-c", "kill -0 1"] }, timeoutSeconds: 3, periodSeconds: 2, failureThreshold: 15 }
           livenessProbe: { exec: { command: ["sh", "-c", "kill -0 1"] }, timeoutSeconds: 3, periodSeconds: 20 }
           readinessProbe: { exec: { command: ["sh", "-c", "kill -0 1"] }, timeoutSeconds: 3, periodSeconds: 20 }
           volumeMounts: [{ name: tmp, mountPath: /tmp }]
