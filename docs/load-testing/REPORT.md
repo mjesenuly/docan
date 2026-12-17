@@ -25,7 +25,7 @@ All numbers below come from GitHub Actions runs of `.github/workflows/load-test.
 
 Tiers 1K–10K are from the run after fix 1 (fix 2 does not touch those paths except login, which was already fast at that load); 25K–100K are from the run after fix 2.
 
-**API pods (HPA):** dev runs the same chart with HPA min 1 / max 2 (prod: min 2 / max 6). The replica-count metric was not exported by our collector, so the column shows the HPA range; at 25K+ the node CPU (2 of 2 cores) was the limit, so extra API pods could not add capacity. **Cost:** fixed-price server and free CI generators — see [finops.md](../infra/finops.md).
+**API pods (HPA):** dev runs the same chart with HPA min 1 / max 2 (prod: min 2 / max 6). The report script did not capture the replica metric during the main runs, so the column shows the HPA range (the dashboard run below shows 1 → 2); at 25K+ the node CPU (2 of 2 cores) was the limit, so extra API pods could not add capacity. **Cost:** fixed-price server and free CI generators — see [finops.md](../infra/finops.md).
 
 **Capacity statement:** on one 2-core node Docan serves **10,000 active users with p95 277 ms and 0 % errors**. Above that it degrades but keeps answering most requests (p50 stays ≈ 200 ms up to 100K). The remaining limit is CPU of the single node, not the code or the database.
 
@@ -56,6 +56,21 @@ Tiers 1K–10K are from the run after fix 1 (fix 2 does not touch those paths ex
 ### Bottleneck 3 — single 2-core node (open)
 - **Evidence:** node CPU 1.95–2.00 of 2 from 25K upward while Postgres CPU is 0.1–0.2 core. Generator, ingress, API, worker and Postgres share the same VPS. A secondary effect: orders to one hot shop serialize on the seller row lock used for per-shop order numbers.
 - **Not fixed** within the deadline. Recommended next steps, in order of cost: (1) run the load generator off-cluster so it stops stealing CPU; (2) add a second node and let the HPA scale API pods; (3) allocate order numbers from a Redis counter per shop instead of a row lock.
+
+
+## Dashboards under load (confirmation run 50067894291, 17 Dec 18:48–18:58 Almaty)
+The Grafana data of the morning runs was lost when the observability pod restarted (fixed in [#125](https://github.com/mjesenuly/docan/issues/125): persistent volume, tolerant probes). To capture dashboards, the 10K → 25K → 50K tiers were re-run on the same environment after the fixes; the numbers match the main table within run-to-run noise.
+
+| Target users | VUs | RPS | p50 ms | p95 ms | p99 ms | LCP p95 ms | Errors | Node CPU (of 2) |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 10,000 | 85 + 2 | 188.0 | 235 | 462 | 933 | 2,623 | 0.00 % | 1.24 |
+| 25,000 | 836 + 2 | 362.3 | 255 | 9,582 | 15,418 | 1,896 | 8.97 % | 1.95 |
+| 50,000 | 1,668 + 2 | 509.1 | 249 | 12,472 | 28,559 | 7,089 | 29.83 % | 1.96 |
+
+What the dashboards show: ingress RPS climbing to ~640 req/s on `dev.docan.kz`; p95 jumping from < 0.5 s to 8–10 s at 18:53 when the 25K tier starts; **node CPU at 2.0 of 2 cores** while Postgres backends stay at ~25 and PgBouncer waiting clients peak at 15–20; the HPA scaling the dev API from 1 to 2 replicas (its maximum on dev) — more pods cannot help when the node itself is saturated. This is bottleneck 3 (single 2-core node).
+
+![RED under load](grafana-red-under-load.png)
+![USE under load](grafana-use-under-load.png)
 
 ## Honest limits
 - The generator ran in GitHub Actions and requests went over the internet to Almaty; some latency at high tiers is network.
