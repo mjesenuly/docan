@@ -1,11 +1,20 @@
-# Office-hours review · 16 December 2026
+# Office-hours review — Docan · 16–17 December 2026
 
-Method: author-led structured pre-code review using the published [gstack office-hours prompt's purpose](https://github.com/garrytan/gstack/blob/main/office-hours/SKILL.md). The four review documents record decisions made in this session. Native slash commands were not executed.
+Method: structured pre-code questioning in the spirit of the [gstack office-hours skill](https://github.com/garrytan/gstack/blob/main/office-hours/SKILL.md), run by the team with Claude after the pivot. The pre-pivot review is in [pre-pivot/](pre-pivot/office-hours.md).
 
-**Who and when?** A lead running a small engineering team's recurring bug triage in voice, already authorized to maintain a GitHub repository. Trigger: the call ends with a mix of accepted, tentative and withdrawn work. The lead owns the backlog and must decide what belongs there. The repository administrator may be a different person.
+**Who exactly, and when does it hurt?** A one-person Instagram shop in Kazakhstan (cakes, clothes, cosmetics, handmade) with roughly 5–50 orders a week. It hurts when several buyers write at once: the seller answers "сколько стоит?" again and again, loses track of who ordered what, and checks Kaspi screenshots by hand.
 
-**What existing behavior supports it?** R2 describes replacing manual notes; R4 describes retrieving context for missed meetings. R7 is evidence that existing tools can already solve the meeting-memory problem. Groupthink supplies a free GitHub handoff. See [evidence ledger](review-evidence.md).
+**What do they do today?** DMs + Kaspi transfer + memory or a notebook; some use Taplink/Linktree as a link list but still take orders in DMs. Mining 111 competitor complaints showed the strongest emotion is about money: surprise charges and platforms holding payouts ([pain-mining.md](pain-mining.md)).
 
-**What would kill the idea?** The original interview rule in issue #1 remains unevaluated. If pilot teams decline moving a recurring voice call or granting scoped GitHub access, question the native-room delivery model even if they like drafts. If reviewing takes as long as writing comparable issues manually, the central value claim fails. Public reviews establish neither gate.
+**Narrowest wedge?** Not a site builder. One flow: buyer taps a product → leaves name and phone → seller gets a Telegram card with Accept/Decline. Everything else is optional.
 
-**Decision:** retain recorded voice and approval. Narrow the initial scenario from all IT meetings to recurring bug triage for one repository. First proof: a lead confirms a real issue from its cited audio, with one competing suggestion deliberately deferred. Track time and correction burden. Competitor evidence supports prototyping this workflow; buyer demand remains open.
+**What would prove us wrong?** The kill criteria in [competitors.md](competitors.md): sellers do not report lost orders, nobody sets up a page, or onboarding takes longer than 10 minutes.
+
+**What we cut because of this review**
+| Idea on the table | Decision | Why |
+|---|---|---|
+| Visual page builder, themes | Cut | Taplink's strength; not the pain |
+| Card payment before the seller confirms | Cut → pay only after accept ([ADR 0007](../adr/0007-payment-after-acceptance.md)) | Stock is uncertain for small sellers; refunds are the #1 complaint theme |
+| Platform-held balance and payouts | Cut | Hipolink's frozen-payout complaints; Kaspi goes seller-direct |
+| Seller mobile app | Cut → Telegram bot | Sellers already live in Telegram |
+| AI | Kept small: product description button, voice notes | Must not be the product (see [anti-wrapper.md](anti-wrapper.md)) |

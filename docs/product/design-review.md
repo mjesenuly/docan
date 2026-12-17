@@ -1,14 +1,14 @@
-# Design review · 16 December 2026
+# Design review — Docan · 16–17 December 2026
 
-Task walkthrough: two engineers join a room, record a decision, then a lead approves the resulting issue. Reviewed against [R1–R6](review-evidence.md) and the [design review framework](https://github.com/garrytan/gstack/blob/main/plan-design-review/SKILL.md).
+Walkthrough of the three real tasks on a phone (framework: [gstack plan-design-review](https://github.com/garrytan/gstack/blob/main/plan-design-review/SKILL.md)). Findings came from the review and from team testing on the live site; each change links to its issue.
 
-| Moment | Decision and acceptance check |
-|---|---|
-| Enter the room | Show who is present and whether recording is active. Keep a persistent textual indicator. Late joiners see recording status and the consent choice before audio capture. |
-| Start recording | Show starting, active, interrupted and stopped separately. Mark active after provider confirmation. If capture fails, explain that audio is unavailable; a failed recording cannot produce a successful empty summary. |
-| End meeting | Display processing progress in the thread. Let the lead leave the page and return to the same persisted state. |
-| Review a candidate | Put editable title, description, owner, destination and timestamp together. Playback starts at the cited moment; supply time-coded transcript text as an accessible alternative. Keyboard users can reach playback, editing, dismissal and approval in order. |
-| Approve | Button names the destination repository. Missing owner is allowed. Revoked access preserves the draft and explains the required reconnection. Keep private audio and transcript out of the public issue body by default. |
-| Finish | Published cards link to the issue. Distinguish no commitments, processing failure, and publication pending. Returning to the room preserves each outcome. |
+| Task | Friction found | Change shipped |
+|---|---|---|
+| Buyer orders | Plain list felt "сухо и скучно"; hard to scan many products | Grid/list switch, search, price tags, order form at the bottom of the screen ([#38](https://github.com/mjesenuly/docan/issues/38)) |
+| Buyer orders | Errors only after submit; phone formats differ | Per-field hints; any `8 701…`/`+7 701…` accepted and normalized ([#53](https://github.com/mjesenuly/docan/issues/53)) |
+| Buyer pays | Pay button stayed after paying; payment page stayed open after a Kaspi mark | "Проверяем оплату…" state, 5 s refresh, open checkouts expired ([#94](https://github.com/mjesenuly/docan/issues/94), [#105](https://github.com/mjesenuly/docan/issues/105)) |
+| Seller adds product | Pasting image URLs is not how phones work | Photo from gallery, compressed on the phone ([#42](https://github.com/mjesenuly/docan/issues/42)); shop photo ([#46](https://github.com/mjesenuly/docan/issues/46)) |
+| Seller decides | Buttons stayed after a decision; could flip | Final decision, buttons removed ([#31](https://github.com/mjesenuly/docan/issues/31)); after accept: "Оплачено (Kaspi)" / "Отменить" ([#96](https://github.com/mjesenuly/docan/issues/96)) |
+| Seller connects Telegram | Button did nothing on phones | Fixed deep link ([#33](https://github.com/mjesenuly/docan/issues/33)) |
 
-Change driven by review: replace a generic success screen with explicit capture, empty, review and publication states. Replace floating recorder controls with a stable room-header indicator. Test the whole flow with two sessions and a keyboard-only reviewer. This was a specification walkthrough; no usability sessions or rendered UI were tested.
+**Cut:** themes/colour pickers, drag-and-drop layout, multi-step checkout. **Kept as a rule:** every screen has one primary action; no inline styles (CSP).

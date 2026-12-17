@@ -6,7 +6,7 @@
 | 2. Fake-door landing page with pricing | ⚠️ live, data too small | docan.kz pricing: "Забронировать ранний доступ" for Pro/Business records a click (`plan:*`) |
 | 4. Market pain mining | ✅ 111 complaints, 12 themes | [pain-mining.md](pain-mining.md) |
 | 3. Concierge pilot (5 users) | ❌ not started | — |
-| 5. Cold outreach (100 DMs) | ⏳ team | — |
+| 5. Cold outreach (100 DMs) | optional (3 methods already met) | — |
 | 6. LOIs / deposits | ❌ | — |
 
 ## Method 2 — fake-door numbers (prod, read-only aggregate report, 17 Dec 2026)
