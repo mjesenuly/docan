@@ -1,0 +1,20 @@
+name: Drill — backup and restore
+on:
+  workflow_dispatch:
+  schedule: [{ cron: "30 22 * * 0" }]   # weekly, Monday 03:30 Almaty
+permissions: { contents: read }
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore dev backup into an isolated Postgres; verify prod archive only
+        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}" }
+        run: |
+          install -m 600 /dev/null ~/key
+          if printf '%s' "$SSH_KEY" | grep -q 'BEGIN OPENSSH'; then printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/key; else printf '%s' "$SSH_KEY" | tr -d '\r\n ' | base64 -d > ~/key; fi
+          mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          tar czf - infra/drills | ssh -i ~/key deploy@"$HOST" "rm -rf drills && mkdir drills && tar xzf - -C drills"
+          { echo '## dev: backup → isolated restore'; echo '```'; ssh -i ~/key deploy@"$HOST" "bash drills/infra/drills/backup-restore.sh docan-dev restore"; echo '```';
+            echo '## prod: backup → archive integrity only'; echo '```'; ssh -i ~/key deploy@"$HOST" "bash drills/infra/drills/backup-restore.sh docan-prod verify-only"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
