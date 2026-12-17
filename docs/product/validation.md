@@ -4,7 +4,7 @@
 |---|---|---|
 | 1. Anti-wrapper / kill-the-prompt | ✅ written | [anti-wrapper.md](anti-wrapper.md) |
 | 2. Fake-door landing page with pricing | ⚠️ live, data too small | docan.kz pricing: "Забронировать ранний доступ" for Pro/Business records a click (`plan:*`) |
-| 4. Market pain mining | ⚠️ 16 of 100 complaints | [pain-mining.md](pain-mining.md) |
+| 4. Market pain mining | ✅ 111 complaints, 12 themes | [pain-mining.md](pain-mining.md) |
 | 3. Concierge pilot (5 users) | ❌ not started | — |
 | 5. Cold outreach (100 DMs) | ⏳ team | — |
 | 6. LOIs / deposits | ❌ | — |
