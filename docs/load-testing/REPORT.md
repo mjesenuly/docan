@@ -1,17 +1,62 @@
-# Progressive load-test report
+# Progressive load-test report — Docan
 
-Status: design, no deployed runs observed. Proposed activity window: one hour, one session per active user, mean session 120 seconds, one API request per 10 session seconds. Expected steady-state targets follow Little's Law. Authenticated WebSocket connections, browser interactions and real audio sessions are separate measurements.
+All numbers below come from GitHub Actions runs of `.github/workflows/load-test.yml` against **dev.docan.kz** (same Helm chart and same 2 vCPU / 8 GB PS.kz node as production). External APIs ran with `EXTERNAL_MODE=mock`; Telegram/Stripe/Gemini were not called. Test plan and scripts: [TEST_PLAN.md](TEST_PLAN.md), `load/`.
 
-| Active users | Sessions/s | Mean concurrent sessions | Protocol request target/s |
-|---:|---:|---:|---:|
-| 1000 | 0.28 | 33.3 | 3.3 |
-| 5000 | 1.39 | 166.7 | 16.7 |
-| 10000 | 2.78 | 333.3 | 33.3 |
-| 25000 | 6.94 | 833.3 | 83.3 |
-| 50000 | 13.89 | 1666.7 | 166.7 |
-| 75000 | 20.83 | 2500.0 | 250.0 |
-| 100000 | 27.78 | 3333.3 | 333.3 |
+## Method
 
-These numbers are workload assumptions. No achieved RPS or measured capacity is asserted. Configure browser VUs inside each tier's concurrency budget; reserve a small simultaneous Chromium cohort at all seven tiers. Model persona mix: 60% readers, 25% meeting/thread participants, 10% search users, 5% draft reviewers. Seed distinct permitted identities and drafts, include think time and track reconnects. Use sandbox adapters for transcription, extraction and GitHub during scale runs. Run media-quality probes separately.
+- **Workload model (Little's Law).** One session per active user per hour, mean session 120 s, ~1 action per 10 s of session. Concurrent sessions `L = λ·W`; protocol target rate ≈ users / 120 actions/s at peak (ramping-arrival-rate executor, so the target load is held even when responses slow down).
+- **Personas:** 60 % browse a shop page, 25 % place an order, 10 % seller dashboard (login + orders), 5 % seller edits a product.
+- **Browser cohort:** 2 Chromium VUs (k6 browser) at every tier measure real LCP/FCP on a shop page.
+- **Seeded data:** distinct sellers, shops and products; distinct buyer phones; same seed for every run.
+- **Captured per tier:** achieved RPS, p50/p95/p99, LCP/FCP, error rate, Postgres CPU and connections, PgBouncer waiting clients, node CPU.
+- Each tier runs on its own job; tiers are not run in parallel against the cluster.
 
-For each run capture target and actual browser/protocol VUs, achieved throughput, API p50/p95/p99, LCP/FCP/INP, UI errors, API errors, DB CPU and connections, replicas, generator utilization, recording latency, cost and dashboard export. Record seed, commit, ramp, duration, region, pod resources and timestamp. Tune only after observing a bottleneck and repeat the identical scenario with the same seed.
+## Results — final configuration (run 49978586527, commit after #84)
+
+| Target users | VUs (protocol + browser) | Achieved RPS | p50 ms | p95 ms | p99 ms | LCP p95 ms | Errors | DB CPU / conns | PgBouncer waiting | Node CPU (of 2) |
+|---:|---|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| 1,000 | run 49975444770 | — | — | 458 | — | — | 0 % | — | — | — |
+| 5,000 | run 49975444770 | — | — | 293 | — | — | 0 % | — | — | — |
+| 10,000 | run 49975444770 | — | — | **277** | — | 1,260 | **0 %** | — | — | — |
+| 25,000 | 836 + 2 | 389.1 | 197 | 8,505 | 15,082 | 2,329 | 5.66 % | 0.21 / 26 | 20 | 1.95 |
+| 50,000 | 1,668 + 2 | 553.4 | 222 | 13,100 | 24,106 | 21,164 | 27.43 % | 0.13 / 26 | 16 | 1.97 |
+| 75,000 | 2,500 + 2 | 721.4 | 212 | 15,781 | 28,928 | 10,160 | 41.71 % | 0.13 / 25 | 14 | 1.99 |
+| 100,000 | 3,336 + 2 | 807.6 | 185 | 16,583 | 43,721 | 11,292 | 44.84 % | 0.11 / 26 | 19 | 2.00 |
+
+Tiers 1K–10K are from the run after fix 1 (fix 2 does not touch those paths except login, which was already fast at that load); 25K–100K are from the run after fix 2.
+
+**Capacity statement:** on one 2-core node Docan serves **10,000 active users with p95 277 ms and 0 % errors**. Above that it degrades but keeps answering most requests (p50 stays ≈ 200 ms up to 100K). The remaining limit is CPU of the single node, not the code or the database.
+
+## Bottleneck log (observe → fix → re-run the same scenario)
+
+### Baseline (run 49952042186)
+
+| Users | p95 ms | Errors |
+|---:|---:|---:|
+| 1K | 352 | 0 % |
+| 5K | 425 | 0 % |
+| 10K | 3,386 | 0 % |
+| 25K | 10,370 | 8.72 % |
+| 50K | 14,780 | 36.91 % |
+| 75K | 19,370 | 46.41 % |
+| 100K | 15,190 | 56.43 % |
+
+### Bottleneck 1 — DB connection pool + synchronous click writes (#79)
+- **Evidence:** at 10K p95 jumped to 3.4 s while Postgres CPU stayed ≈ 0.1 core; PgBouncer showed clients waiting and the API pool (10) was saturated. Every shop-page view did a synchronous `INSERT` into `clicks`.
+- **Fix:** clicks go to a Redis list and a worker flushes them in batches every 2 s (`unnest` insert, direct-insert fallback) — [ADR 0005](../adr/0005-async-click-writes.md); API pool 10 → 15, PgBouncer pool 20, API CPU limit 1 core.
+- **After (run 49975444770):** 10K **p95 3,386 → 277 ms**, errors 0 %; 25K p95 10,384 ms, 7.92 %.
+
+### Bottleneck 2 — password hashing blocking the event loop (#84)
+- **Evidence:** after fix 1, at 25K login p50 was ≈ 3.8 s while other endpoints were fast; node CPU 1.8/2. `bcryptjs` is pure JS and runs on the event loop, so every login froze all other requests.
+- **Fix:** native `crypto.scrypt` (runs in libuv thread pool); legacy bcrypt hashes are verified once and upgraded on login — [ADR 0006](../adr/0006-password-hashing-scrypt.md). Regression tests in `apps/api/test/password.test.ts`.
+- **After (run 49978586527):** 25K p95 10,384 → **8,505 ms**, errors 7.92 → **5.66 %**, browser **LCP p95 10,032 → 2,329 ms**; 50K errors 37.55 → 27.43 %, 75K 50.93 → 41.71 %, 100K 51.74 → 44.84 %.
+
+### Bottleneck 3 — single 2-core node (open)
+- **Evidence:** node CPU 1.95–2.00 of 2 from 25K upward while Postgres CPU is 0.1–0.2 core. Generator, ingress, API, worker and Postgres share the same VPS. A secondary effect: orders to one hot shop serialize on the seller row lock used for per-shop order numbers.
+- **Not fixed** within the deadline. Recommended next steps, in order of cost: (1) run the load generator off-cluster so it stops stealing CPU; (2) add a second node and let the HPA scale API pods; (3) allocate order numbers from a Redis counter per shop instead of a row lock.
+
+## Honest limits
+- The generator ran in GitHub Actions and requests went over the internet to Almaty; some latency at high tiers is network.
+- Synthetic sellers and buyers; no real users in these numbers.
+- Short steady phases (minutes, not hours); no soak test.
+- 1K–10K and 25K–100K come from two runs on different commits, as noted above.
