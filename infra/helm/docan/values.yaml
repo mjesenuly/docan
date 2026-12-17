@@ -47,3 +47,6 @@ otel:
 # AI on-call responder (prod only): receives Grafana alerts, pages subscribed Telegram chats.
 oncall:
   enabled: true
+
+# Load-test bypass of per-IP limits (token secret docan-loadtest). Never enabled in prod.
+loadtest: { enabled: false }

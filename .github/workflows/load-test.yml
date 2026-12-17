@@ -1,0 +1,81 @@
+name: Load test (1K → 100K users)
+on:
+  workflow_dispatch:
+    inputs:
+      tiers: { description: "Comma list of tiers", default: "1k,5k,10k,25k,50k,75k,100k" }
+      duration: { description: "Steady-state duration per tier", default: "90s" }
+permissions: { contents: read }
+concurrency: { group: load-test, cancel-in-progress: false }
+env: { BASE_URL: "https://dev.docan.kz", K6_VERSION: "v1.8.3" }
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { tiers: "${{ steps.t.outputs.tiers }}" }
+    steps:
+      - id: t
+        run: echo "tiers=$(echo '${{ inputs.tiers }}' | jq -Rc 'split(",")')" >> "$GITHUB_OUTPUT"
+
+  tier:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { max-parallel: 1, fail-fast: false, matrix: { tier: "${{ fromJson(needs.plan.outputs.tiers) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: SSH, load-test token, whitelist this runner on the dev ingress
+        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}" }
+        run: |
+          install -m 600 /dev/null ~/key
+          if printf '%s' "$SSH_KEY" | grep -q 'BEGIN OPENSSH'; then printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/key; else printf '%s' "$SSH_KEY" | tr -d '\r\n ' | base64 -d > ~/key; fi
+          mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          IP=$(curl -s https://api.ipify.org)
+          ssh -i ~/key deploy@"$HOST" "export KUBECONFIG=/home/deploy/.kube/config
+            kubectl -n docan-dev get secret docan-loadtest >/dev/null 2>&1 || { kubectl -n docan-dev create secret generic docan-loadtest --from-literal=LOADTEST_TOKEN=\$(head -c 48 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 40) && kubectl -n docan-dev rollout restart deploy/docan-api && kubectl -n docan-dev rollout status deploy/docan-api --timeout=3m; }
+            kubectl -n docan-dev annotate ingress docan nginx.ingress.kubernetes.io/limit-whitelist=$IP/32 --overwrite >/dev/null"
+          TOKEN=$(ssh -i ~/key deploy@"$HOST" "KUBECONFIG=/home/deploy/.kube/config kubectl -n docan-dev get secret docan-loadtest -o jsonpath='{.data.LOADTEST_TOKEN}' | base64 -d")
+          echo "::add-mask::$TOKEN"; echo "LOADTEST_TOKEN=$TOKEN" >> "$GITHUB_ENV"; sleep 5
+      - name: Install k6
+        run: curl -sL "https://github.com/grafana/k6/releases/download/$K6_VERSION/k6-$K6_VERSION-linux-amd64.tar.gz" | tar xz && sudo mv k6-*/k6 /usr/local/bin/ && k6 version
+      - name: Seed load-test shops (idempotent)
+        run: bash load/seed.sh
+      - name: Run tier ${{ matrix.tier }} (protocol + headless Chromium)
+        env: { K6_BROWSER_EXECUTABLE_PATH: /usr/bin/google-chrome, K6_BROWSER_HEADLESS: "true" }
+        run: |
+          case "${{ matrix.tier }}" in 1k) U=1000;; 5k) U=5000;; 10k) U=10000;; 25k) U=25000;; 50k) U=50000;; 75k) U=75000;; 100k) U=100000;; esac
+          # Little's Law: concurrent = users × 180 s session / 3600 s; one action every 6 s → actions/s = users / 120.
+          RATE=$(( (U + 119) / 120 ))
+          echo "users=$U concurrent=$((U/20)) actions_per_s=$RATE"
+          echo "START=$(date +%s)" >> "$GITHUB_ENV"
+          cd load/k6
+          k6 run -q --tag tier=${{ matrix.tier }} -e TIER=${{ matrix.tier }} -e DURATION=${{ inputs.duration }} -e BROWSER_VUS=2 \
+            browser.js > /tmp/browser.log 2>&1 &
+          BPID=$!
+          k6 run -q -e TIER=${{ matrix.tier }} -e RATE=$RATE -e DURATION=${{ inputs.duration }} \
+            --http-debug=false protocol.js || echo "thresholds crossed (recorded in summary)"
+          wait $BPID || echo "browser thresholds crossed"
+          tail -5 /tmp/browser.log || true
+          echo "END=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Server-side metrics for the tier window
+        if: always()
+        run: |
+          ssh -i ~/key deploy@"${{ secrets.DEPLOY_HOST }}" "bash -s $START $END" < load/collect.sh > load/k6/server-${{ matrix.tier }}.json || echo '{}' > load/k6/server-${{ matrix.tier }}.json
+          cat load/k6/server-${{ matrix.tier }}.json
+      - name: Remove runner whitelist
+        if: always()
+        run: ssh -i ~/key deploy@"${{ secrets.DEPLOY_HOST }}" "KUBECONFIG=/home/deploy/.kube/config kubectl -n docan-dev annotate ingress docan nginx.ingress.kubernetes.io/limit-whitelist- >/dev/null" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "tier-${{ matrix.tier }}", path: "load/k6/*-${{ matrix.tier }}.json" }
+
+  report:
+    needs: tier
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts }
+      - run: python3 load/report.py && cat tiers.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: load-report, path: tiers.md }

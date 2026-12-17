@@ -28,6 +28,9 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 envFrom:
   - secretRef: { name: {{ .Values.appSecret }}, optional: true }
   - secretRef: { name: docan-oncall, optional: true }
+{{- if .Values.loadtest.enabled }}
+  - secretRef: { name: docan-loadtest, optional: true }
+{{- end }}
 {{- end }}
 {{- define "docan.podSecurity" -}}
 securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
