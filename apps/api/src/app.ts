@@ -10,6 +10,7 @@ import type { NotifyJob } from './lib/queue.js';
 import type { TelegramClient } from './lib/telegram.js';
 import type { StripeClient } from './lib/stripe.js';
 import type { AiClient } from './lib/gemini.js';
+import type { GitHubClient } from './lib/github.js';
 import { authRoutes } from './routes/auth.js';
 import { meRoutes } from './routes/me.js';
 import { publicRoutes } from './routes/public.js';
@@ -19,7 +20,7 @@ import { FieldError } from './lib/validate.js';
 
 export interface Deps {
   cfg: Config; db: Db; redis: Redis; notifyQueue: Queue<NotifyJob>;
-  telegram: TelegramClient; stripe: StripeClient; ai: AiClient;
+  telegram: TelegramClient; stripe: StripeClient; ai: AiClient; github: GitHubClient;
 }
 
 declare module 'fastify' {

@@ -10,6 +10,8 @@ export interface TelegramClient {
   configureProfile(): Promise<void>;
   /** Replaces an order message with its final text and removes the buttons. */
   closeOrderMessage(chatId: number, messageId: number, text: string): Promise<void>;
+  /** Downloads a voice message (Telegram file_id) as bytes. */
+  downloadFile(fileId: string): Promise<Buffer>;
 }
 
 export const BOT_HELP = [
@@ -53,6 +55,14 @@ export function createTelegram(cfg: Config): TelegramClient {
     async closeOrderMessage(chatId, messageId, text) {
       await call('editMessageText', { chat_id: chatId, message_id: messageId, text, reply_markup: { inline_keyboard: [] } });
     },
+    async downloadFile(fileId) {
+      const f = await call('getFile', { file_id: fileId }) as { result?: { file_path?: string } };
+      const path = f.result?.file_path;
+      if (!path) throw new Error('telegram file not found');
+      const res = await fetch(`https://api.telegram.org/file/bot${cfg.telegramToken}/${path}`, { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(`telegram file ${res.status}`);
+      return Buffer.from(await res.arrayBuffer());
+    },
     async configureProfile() {
       await call('setMyCommands', { commands: [
         { command: 'start', description: 'Начать / подключить витрину' },
@@ -75,6 +85,7 @@ const mockTelegram: TelegramClient = {
   async closeOrderMessage(chatId, _messageId, text) {
     mockTelegramOutbox.push({ chatId, text });
   },
+  async downloadFile() { return Buffer.from('OggS-mock-voice'); },
 };
 
 export function escapeHtml(s: string): string {

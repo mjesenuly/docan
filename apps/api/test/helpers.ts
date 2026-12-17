@@ -8,6 +8,7 @@ import { createTelegram } from '../src/lib/telegram.js';
 import { createStripe } from '../src/lib/stripe.js';
 import { createAi } from '../src/lib/gemini.js';
 import { loadConfig } from '../src/config.js';
+import { createGitHub } from '../src/lib/github.js';
 
 export async function setup(): Promise<{ app: FastifyInstance; deps: Deps }> {
   process.env.NODE_ENV = 'test';
@@ -15,13 +16,14 @@ export async function setup(): Promise<{ app: FastifyInstance; deps: Deps }> {
   process.env.DATABASE_URL ??= 'postgres://docan:docan@localhost:5432/docan_test';
   process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
   process.env.TELEGRAM_WEBHOOK_SECRET = 'tg-secret';
+  process.env.DEV_CHAT_IDS = '9001';
   const cfg = loadConfig();
   const db = createDb(cfg.databaseUrl);
   await db.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
   await migrate(db);
   const redis = new Redis(cfg.redisUrl, { maxRetriesPerRequest: null });
   await redis.flushdb();
-  const deps: Deps = { cfg, db, redis, notifyQueue: createNotifyQueue(redis), telegram: createTelegram(cfg), stripe: createStripe(cfg), ai: createAi(cfg) };
+  const deps: Deps = { cfg, db, redis, notifyQueue: createNotifyQueue(redis), telegram: createTelegram(cfg), stripe: createStripe(cfg), ai: createAi(cfg), github: createGitHub(cfg) };
   return { app: await buildApp(deps, { logger: false }), deps };
 }
 
