@@ -1,0 +1,22 @@
+name: Observability stack
+on:
+  push:
+    branches: [main]
+    paths: ["infra/observability/**", ".github/workflows/infra-observability.yml"]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: observability, cancel-in-progress: false }
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply LGTM + collector, provision dashboards
+        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}" }
+        run: |
+          install -m 600 /dev/null ~/key
+          if printf '%s' "$SSH_KEY" | grep -q 'BEGIN OPENSSH'; then printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/key; else printf '%s' "$SSH_KEY" | tr -d '\r\n ' | base64 -d > ~/key; fi
+          mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          tar czf - infra/observability | ssh -i ~/key deploy@"$HOST" "rm -rf obs && mkdir obs && tar xzf - -C obs"
+          ssh -i ~/key deploy@"$HOST" "bash obs/infra/observability/apply.sh"

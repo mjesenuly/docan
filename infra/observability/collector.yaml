@@ -1,0 +1,119 @@
+# Cluster-level telemetry: node/pod/container usage (kubeletstats), k8s object state (k8s_cluster),
+# ingress-nginx and Postgres/PgBouncer metrics (prometheus), and container logs of docan-* namespaces (filelog).
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: otel-collector, namespace: observability }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: otel-collector-read }
+rules:
+  - apiGroups: [""]
+    resources: [nodes, nodes/stats, nodes/proxy, nodes/metrics, pods, namespaces, services, endpoints, events, replicationcontrollers, resourcequotas]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, statefulsets, daemonsets]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [get, list, watch]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: otel-collector-read }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: otel-collector-read }
+subjects: [{ kind: ServiceAccount, name: otel-collector, namespace: observability }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: otel-collector, namespace: observability }
+data:
+  config.yaml: |
+    receivers:
+      kubeletstats:
+        collection_interval: 30s
+        auth_type: serviceAccount
+        endpoint: https://${env:K8S_NODE_NAME}:10250
+        insecure_skip_verify: true
+        metric_groups: [node, pod, container]
+      k8s_cluster:
+        collection_interval: 30s
+      prometheus:
+        config:
+          scrape_configs:
+            - job_name: ingress-nginx
+              scrape_interval: 15s
+              kubernetes_sd_configs: [{ role: pod, namespaces: { names: [ingress-nginx] } }]
+              relabel_configs:
+                - { source_labels: [__meta_kubernetes_pod_container_port_number], regex: "10254", action: keep }
+            - job_name: postgres
+              scrape_interval: 30s
+              kubernetes_sd_configs: [{ role: pod, namespaces: { names: [docan-prod, docan-dev] } }]
+              relabel_configs:
+                - { source_labels: [__meta_kubernetes_pod_container_port_name], regex: metrics, action: keep }
+                - { source_labels: [__meta_kubernetes_namespace], target_label: namespace }
+                - { source_labels: [__meta_kubernetes_pod_name], target_label: pod }
+      filelog:
+        include: [/var/log/pods/docan-*/*/*.log, /var/log/pods/ingress-nginx_*/*/*.log]
+        start_at: end
+        include_file_path: true
+        operators:
+          - type: container
+          - type: json_parser
+            if: 'body matches "^\\{"'
+            parse_from: body
+            parse_to: attributes
+            on_error: send_quiet
+          - type: trace_parser
+            if: 'attributes.trace_id != nil'
+            trace_id: { parse_from: attributes.trace_id }
+            span_id: { parse_from: attributes.span_id }
+            on_error: send_quiet
+    processors:
+      memory_limiter: { check_interval: 5s, limit_mib: 200 }
+      batch: {}
+      resource/cluster:
+        attributes: [{ key: k8s.cluster.name, value: docan-almaty, action: upsert }]
+    exporters:
+      otlphttp:
+        endpoint: http://otel-lgtm.observability.svc.cluster.local:4318
+    extensions:
+      health_check: { endpoint: "0.0.0.0:13133" }
+    service:
+      extensions: [health_check]
+      pipelines:
+        metrics: { receivers: [kubeletstats, k8s_cluster, prometheus], processors: [memory_limiter, resource/cluster, batch], exporters: [otlphttp] }
+        logs: { receivers: [filelog], processors: [memory_limiter, resource/cluster, batch], exporters: [otlphttp] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: otel-collector, namespace: observability, labels: { app: otel-collector } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: otel-collector } }
+  template:
+    metadata: { labels: { app: otel-collector } }
+    spec:
+      serviceAccountName: otel-collector
+      containers:
+        - name: collector
+          image: otel/opentelemetry-collector-contrib:0.167.0
+          args: ["--config=/conf/config.yaml"]
+          env:
+            - name: K8S_NODE_NAME
+              valueFrom: { fieldRef: { fieldPath: spec.nodeName } }
+          # Root only to read /var/log/pods; read-only filesystem, no privilege escalation, no capabilities.
+          securityContext: { runAsUser: 0, readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: { drop: [ALL], add: [DAC_READ_SEARCH] } }
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { cpu: 500m, memory: 256Mi } }
+          volumeMounts:
+            - { name: conf, mountPath: /conf }
+            - { name: pods, mountPath: /var/log/pods, readOnly: true }
+          ports: [{ name: health, containerPort: 13133 }]
+          livenessProbe: { httpGet: { path: /, port: health }, initialDelaySeconds: 20, periodSeconds: 20 }
+          readinessProbe: { httpGet: { path: /, port: health }, periodSeconds: 10 }
+      volumes:
+        - { name: conf, configMap: { name: otel-collector } }
+        - { name: pods, hostPath: { path: /var/log/pods, type: Directory } }
