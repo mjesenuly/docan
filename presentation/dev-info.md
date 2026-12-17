@@ -15,7 +15,7 @@ Telegram /dev text or voice (Gemini STT) → API (allow-listed team chat) → Is
 ⇄ QA (lint, types, contract, drift, tests, build) + red-team reviewer, ≤ 3 attempts, $3 budget
 → PR + CI + deploy branch to dev.docan.kz → phone reply: PR, dev URL, tests, $ → human merge + production approval
 ```
-**Status (17 Dec, 21:35): real runs happened, no feature reached dev yet.** Provider: Gemini free tier ($0; no Anthropic budget). Phone message → issue #140 ("WhatsApp button on the order page") → 7 GitHub Actions runs. Each run exposed a real weakness, and each was fixed through its own PR (Refs #4):
+**Status (17 Dec, 21:35): real runs happened, no feature reached dev yet.** Provider: Gemini free tier ($0; no Anthropic budget). Phone message → issue #140 ("WhatsApp button on the order page") → 8 GitHub Actions runs (272,351 tokens, $0; per-run log in `docs/agents/finops.md`). Each run exposed a real weakness, and each was fixed through its own PR (Refs #4):
 
 | Run | Furthest stage | What stopped it → fix |
 |---|---|---|
