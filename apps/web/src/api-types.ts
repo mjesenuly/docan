@@ -270,7 +270,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Stripe Checkout session for an order */
+        /** Stripe Checkout session for an accepted order (409 order_not_accepted before the seller accepts) */
         post: operations["createCheckout"];
         delete?: never;
         options?: never;

@@ -9,6 +9,10 @@ export async function handleNotify(deps: Deps, job: NotifyJob): Promise<'sent' |
   const o = r.rows[0];
   if (!o || !o.telegram_chat_id) return 'skipped';
   const chatId = Number(o.telegram_chat_id);
+  if (job.kind === 'refund-required') {
+    await deps.telegram.sendMessage(chatId, `⚠️ Пришла оплата по заказу #${o.id}, но заказ не был принят. Деньги нужно вернуть покупателю (Stripe → Payments → Refund).`);
+    return 'sent';
+  }
   if (job.kind === 'order-paid') {
     await deps.telegram.sendMessage(chatId, `💳 Заказ #${o.id} (docan.kz/${escapeHtml(o.handle)}) оплачен: ${Number(o.amount_kzt).toLocaleString('ru-RU')} ₸`);
     return 'sent';

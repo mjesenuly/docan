@@ -3,7 +3,7 @@ import { esc, kzt, LOGO } from '../html';
 
 const TEXT: Record<string, [string, string]> = {
   new: ['Заказ отправлен продавцу', 'Продавец получил его в Telegram и скоро свяжется с вами по телефону.'],
-  accepted: ['Продавец принял заказ', 'Ждите звонка или сообщения для уточнения доставки.'],
+  accepted: ['Продавец принял заказ', 'Можно оплатить картой сейчас или договориться об оплате с продавцом.'],
   declined: ['Продавец отклонил заказ', 'Возможно, товар закончился. Посмотрите другие товары на витрине.'],
   paid: ['Заказ оплачен', 'Спасибо! Продавец уже видит оплату.'],
 };
@@ -19,7 +19,8 @@ export async function orderPage(root: HTMLElement, token: string) {
     <span class="chip ${esc(o.status)}">${esc(o.productTitle)} × ${o.quantity} · ${kzt(o.amountKzt)}</span>
     <p class="state">${title}</p>
     <p class="muted">${hint}</p>
-    ${o.status === 'new' || o.status === 'accepted' ? '<button class="btn saffron" id="pay">Оплатить картой</button><p class="error" id="pay-err"></p>' : ''}
+    ${o.status === 'accepted' ? '<button class="btn saffron" id="pay">Оплатить картой</button><p class="error" id="pay-err"></p>' : ''}
+    ${o.status === 'new' ? '<p class="muted">Оплата откроется здесь, когда продавец подтвердит заказ.</p>' : ''}
     <p class="muted">Сохраните эту страницу: статус обновляется сам.</p>
   </main>`;
   root.querySelector('#pay')?.addEventListener('click', async () => {

@@ -14,7 +14,7 @@ Sellers answer the same price/availability questions in DMs, lose orders in chat
 2. Optional: AI writes a product description from the photo.
 3. Seller connects Telegram by tapping a deep link to the Docan bot.
 4. Buyer opens `docan.kz/<handle>` (fast, cached public page), taps **Заказать**, leaves name, phone, quantity.
-5. Optional online payment via Stripe Checkout (test mode in v1). Kaspi: seller's own Kaspi payment link shown as an option.
+5. After the seller accepts, the buyer can pay online via Stripe Checkout (test mode in v1). Kaspi: seller's own Kaspi payment link shown as an option.
 6. Seller instantly gets a Telegram message with the order and **Принять / Отклонить** buttons.
 7. Buyer sees the order status on a status page.
 
@@ -22,7 +22,8 @@ Sellers answer the same price/availability questions in DMs, lose orders in chat
 * Public page p95 < 300 ms server time from cache; page works without login.
 * An order creates exactly one record even if the buyer double-taps (idempotency key).
 * Telegram notification is sent by a background worker; if Telegram is down, the order is still saved and the message is retried with backoff.
-* Stripe webhook is accepted only with a valid signature; duplicate webhook deliveries do not double-mark payment.
+* Payment opens only after the seller accepts the order; a declined order can never be paid.
+* Stripe webhook is accepted only with a valid signature; duplicate webhook deliveries do not double-mark payment. Money that arrives for a non-accepted order is flagged `refund_required` and the seller is warned in Telegram.
 * Seller sees only their own orders (no IDOR).
 * Every link and product click is counted with UTM source.
 * Public page footer links to signup with `?ref=<handle>`.
