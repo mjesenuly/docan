@@ -11,6 +11,7 @@ spec:
   template:
     metadata: { labels: { app: {{ .Release.Name }}-web } }
     spec:
+      terminationGracePeriodSeconds: 20
       imagePullSecrets: [{ name: ghcr }]
       {{- include "docan.podSecurity" . | nindent 6 }}
       containers:
@@ -23,6 +24,8 @@ spec:
           startupProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 2, failureThreshold: 15 }
           livenessProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 10 }
           readinessProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 5 }
+          # Drain: keep serving while NGINX removes this endpoint, otherwise in-flight requests get 502.
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
           volumeMounts:
             - { name: cache, mountPath: /var/cache/nginx }
             - { name: tmp, mountPath: /tmp }
