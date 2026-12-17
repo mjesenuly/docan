@@ -56,18 +56,25 @@ def http(url, payload=None, headers=None, method=None):
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(url, data=data, method=method or ("POST" if data else "GET"),
                                  headers={"content-type": "application/json", **(headers or {})})
-    for attempt in range(3):
+    last = ""
+    for attempt in range(4):
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 body = r.read().decode()
                 return json.loads(body) if body else {}
         except urllib.error.HTTPError as e:
+            last = f"{e.code}: {e.read().decode()[:400]}"
             if e.code < 500 and e.code != 429:
-                raise RuntimeError(f"{url} -> {e.code}: {e.read().decode()[:300]}") from e
-        except urllib.error.URLError:
-            pass
+                raise RuntimeError(f"{url} -> {last}") from e
+            if e.code == 429 and "PerDay" in last:
+                raise RuntimeError(f"{url} -> daily quota: {last}") from e
+            if e.code == 429:  # free-tier per-minute quota resets within a minute
+                time.sleep(62)
+                continue
+        except urllib.error.URLError as e:
+            last = str(e)
         time.sleep(2 ** attempt)
-    raise RuntimeError(f"{url} failed after retries")
+    raise RuntimeError(f"{url} failed after retries ({last[:400]})")
 
 
 def gh(path, payload=None, method=None):
@@ -98,7 +105,23 @@ def llm(model, system, user, max_tokens=1500):
     return text, tin + tout, int((tin * pin + tout * pout))  # tokens × $/MTok = micro-dollars
 
 
+GEMINI_FALLBACKS = [m for m in os.environ.get("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash,gemini-2.5-flash-lite").split(",") if m]
+
+
 def llm_gemini(model, system, user, max_tokens):
+    """Each free-tier model has its own quota: on a daily-quota or not-found error try the next model."""
+    errors = []
+    for m in [model] + [f for f in GEMINI_FALLBACKS if f != model]:
+        try:
+            return _llm_gemini_once(m, system, user, max_tokens)
+        except RuntimeError as e:
+            errors.append(f"{m}: {e}")
+            if "daily quota" not in str(e) and "-> 404" not in str(e):
+                raise
+    raise RuntimeError(" | ".join(errors)[:1200])
+
+
+def _llm_gemini_once(model, system, user, max_tokens):
     # Thinking models spend output tokens on reasoning first, so the limit is generous (the live evals showed truncation at 400).
     r = http(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
              {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": user}]}],
