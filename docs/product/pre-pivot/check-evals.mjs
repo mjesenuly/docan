@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const cases = JSON.parse(readFileSync(new URL('../docs/agents/decision-fixtures.json', import.meta.url), 'utf8'));
+const cases = JSON.parse(readFileSync(new URL('./decision-fixtures.json', import.meta.url), 'utf8'));
 function score(rows) {
   assert.ok(Array.isArray(rows));
   assert.equal(rows.length, cases.length);

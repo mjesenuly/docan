@@ -80,7 +80,8 @@ export function ruleDiagnosis(e: Evidence): string {
   if (recent) lines.push(`Выкладка ${e.deploy!.sha} была меньше часа назад («${e.deploy!.commit ?? ''}») — вероятная причина.`);
   lines.push(recent
     ? 'Рекомендация: откатить прод — helm rollback docan -n docan-prod, затем разобрать коммит.'
-    : 'Рекомендация: открыть дашборд RED на obs.docan.kz и логи ошибок; если растёт — масштабировать или откатить.');
+    // No recent release → a rollback would not help (found by the AI evals, #132).
+    : 'Рекомендация: открыть дашборд RED на obs.docan.kz и логи ошибок; свежей выкладки нет, откат не поможет — проверьте ресурсы сервера и зависимые сервисы (PgBouncer, Redis) по docs/infra/RUNBOOKS.md.');
   return lines.join('\n');
 }
 
