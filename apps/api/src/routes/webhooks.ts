@@ -22,6 +22,14 @@ interface TgUpdate { update_id: number; message?: { chat: { id: number }; text?:
 async function handleStart(deps: Deps, update: TgUpdate): Promise<void> {
   const text = (update.message?.text ?? '').trim();
   if (!update.message) return;
+  // Team members subscribe a chat to production alerts with the join code from the cluster secret.
+  const join = text.match(/^\/oncall\s+(\S+)$/);
+  if (join) {
+    const ok = deps.cfg.oncallJoinCode.length >= 8 && join[1] === deps.cfg.oncallJoinCode;
+    if (ok) await deps.db.query('INSERT INTO oncall_subscriber (chat_id) VALUES ($1) ON CONFLICT DO NOTHING', [update.message.chat.id]);
+    await deps.telegram.sendMessage(update.message.chat.id, ok ? '🛎 Этот чат будет получать алерты прода Docan с диагнозом дежурного.' : 'Неверный код.');
+    return;
+  }
   if (text === '/start' || text === '/help') {
     await deps.telegram.sendMessage(update.message.chat.id, BOT_HELP);
     return;

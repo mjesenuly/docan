@@ -43,3 +43,7 @@ redis:
 
 otel:
   endpoint: http://otel-lgtm.observability.svc.cluster.local:4318
+
+# AI on-call responder (prod only): receives Grafana alerts, pages subscribed Telegram chats.
+oncall:
+  enabled: true

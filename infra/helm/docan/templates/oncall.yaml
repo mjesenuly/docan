@@ -1,0 +1,60 @@
+{{- if .Values.oncall.enabled }}
+# AI on-call responder. Read-only: may only GET deployments/replicasets in this namespace;
+# reads metrics and logs from the observability stack; writes nothing but Telegram messages.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: {{ .Release.Name }}-oncall }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: {{ .Release.Name }}-oncall-read }
+rules:
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: {{ .Release.Name }}-oncall-read }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ .Release.Name }}-oncall-read }
+subjects: [{ kind: ServiceAccount, name: {{ .Release.Name }}-oncall }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-oncall
+  labels:
+    {{- include "docan.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: {{ .Release.Name }}-oncall } }
+  template:
+    metadata: { labels: { app: {{ .Release.Name }}-oncall } }
+    spec:
+      serviceAccountName: {{ .Release.Name }}-oncall
+      imagePullSecrets: [{ name: ghcr }]
+      {{- include "docan.podSecurity" . | nindent 6 }}
+      containers:
+        - name: oncall
+          image: "{{ .Values.image.registry }}/docan-api:{{ .Values.image.tag }}"
+          command: ["node", "dist/oncall.js"]
+          ports: [{ containerPort: 8080, name: http }]
+          env:
+            {{- include "docan.env" . | nindent 12 }}
+            - { name: OTEL_SERVICE_NAME, value: docan-oncall }
+            - { name: ONCALL_NAMESPACE, value: {{ .Release.Namespace }} }
+            - { name: NODE_EXTRA_CA_CERTS, value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt }
+          {{- include "docan.secretEnv" . | nindent 10 }}
+          {{- include "docan.containerSecurity" . | nindent 10 }}
+          resources: { requests: { cpu: 20m, memory: 96Mi }, limits: { cpu: 300m, memory: 256Mi } }
+          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 2, failureThreshold: 30 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20 }
+          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: {{ .Release.Name }}-oncall }
+spec: { selector: { app: {{ .Release.Name }}-oncall }, ports: [{ port: 8080, targetPort: http, name: http }] }
+{{- end }}
