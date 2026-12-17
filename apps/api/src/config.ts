@@ -49,7 +49,7 @@ export function loadConfig(): Config {
     stripeSecretKey: opt('STRIPE_SECRET_KEY', ''),
     stripeWebhookSecret: opt('STRIPE_WEBHOOK_SECRET', ''),
     geminiApiKey: opt('GEMINI_API_KEY', ''),
-    geminiModel: opt('GEMINI_MODEL', 'gemini-2.5-flash'),
+    geminiModel: opt('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
     devChatIds: opt('DEV_CHAT_IDS').split(',').map((x) => Number(x.trim())).filter((x) => Number.isInteger(x) && x !== 0),
     githubRepo: opt('GITHUB_REPO', 'mjesenuly/docan'),
     githubToken: opt('GITHUB_DISPATCH_TOKEN'),
