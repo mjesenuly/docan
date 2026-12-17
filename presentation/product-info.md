@@ -14,7 +14,7 @@ Track B #19 (Linktree / Stan Store) → **Kazakhstan edition** (Kaspi links, Tel
 | Method | Result | Evidence |
 |---|---|---|
 | gstack reviews | office-hours, CEO, design, eng reviews; pivot cut live audio, recording, GitHub publishing | `docs/product/*-review.md`, `pivot.md` |
-| Mom Test interviews | **see `cusdev-log.md`** (target 15) | `cusdev-script.md`, `cusdev-log.md`, `cusdev-synthesis.md` |
+| Mom Test interviews | **15** real sellers (one interviewer, paraphrased notes); 2 of 3 kill gates met/open | `cusdev-script.md`, `cusdev-log.md`, `cusdev-synthesis.md` |
 | 1. Anti-wrapper | done: page, orders, push decision, shared state, history, IDOR — a chat prompt cannot do these | `anti-wrapper.md` |
 | 2. Fake door | live pricing: Start / Pro / Business clicks **4 / 4 / 5** (team + acquaintances) | `validation.md` |
 | 4. Pain mining | **16** competitor complaints → 6 themes → product decisions (target 100) | `pain-mining.md` |
