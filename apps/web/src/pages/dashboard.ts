@@ -39,6 +39,7 @@ export async function dashboard(root: HTMLElement) {
           <form id="add" class="form-row">
             <label>Название<input name="title" maxlength="120" placeholder="Торт Наполеон" /></label>
             <label>Цена, ₸<input name="priceKzt" inputmode="numeric" placeholder="12000" /></label>
+            <label>В наличии, шт.<input name="stock" inputmode="numeric" placeholder="не считать" /></label>
             <div class="wide picker">
               <label class="btn ghost sm" for="photo">Выбрать фото</label>
               <input id="photo" type="file" accept="image/*" class="visually-hidden" />
@@ -50,11 +51,14 @@ export async function dashboard(root: HTMLElement) {
           <div class="rows">${ps.map((p) => `
             <div class="rowi">
               <div class="thumb">${productPic(p.title, p.imageUrl)}</div>
-              <div><b>${esc(p.title)}</b> · ${kzt(p.priceKzt)}<p class="muted">${esc(p.description) || 'Описания пока нет'}</p></div>
+              <div><b>${esc(p.title)}</b> · ${kzt(p.priceKzt)}
+                ${p.stock === null ? '' : p.stock > 0 ? `<span class="chip accepted">В наличии: ${p.stock}</span>` : '<span class="chip declined">Нет в наличии</span>'}
+                <p class="muted">${esc(p.description) || 'Описания пока нет'}</p></div>
               <div class="row-acts">
                 <label class="btn sm ghost" for="ph-${esc(p.id)}">${p.imageUrl ? 'Сменить фото' : 'Добавить фото'}</label>
                 <input id="ph-${esc(p.id)}" type="file" accept="image/*" class="visually-hidden" data-photo="${esc(p.id)}" />
                 <button class="btn sm ghost" data-ai="${esc(p.id)}">Описание от ИИ</button>
+                <button class="btn sm ghost" data-stock="${esc(p.id)}" data-current="${p.stock ?? ''}">Наличие</button>
               </div>
             </div>`).join('') || '<p class="empty">Добавьте первый товар, и он сразу появится на витрине.</p>'}
           </div>
@@ -135,7 +139,7 @@ export async function dashboard(root: HTMLElement) {
     void dashboard(root);
   });
   const addForm = $<HTMLFormElement>('#add', root);
-  const validateAdd = attachValidation(addForm, { title: rules.title!, priceKzt: rules.priceKzt! });
+  const validateAdd = attachValidation(addForm, { title: rules.title!, priceKzt: rules.priceKzt!, stock: rules.stock! });
   const profileForm = $<HTMLFormElement>('#profile', root);
   const validateProfile = attachValidation(profileForm, { displayName: rules.displayName!, bio: rules.bio!, kaspiLink: rules.kaspiLink! });
   const fieldMsgs = { title: 'Введите название товара', priceKzt: 'Цена — целое число от 1 ₸', displayName: 'Введите название магазина', bio: 'Не длиннее 300 символов', kaspiLink: 'Ссылка должна начинаться с https://pay.kaspi.kz/ или https://kaspi.kz/' };
@@ -160,7 +164,8 @@ export async function dashboard(root: HTMLElement) {
     btn.disabled = true; btn.textContent = picked ? 'Загружаем фото…' : 'Добавляем…';
     try {
       const imageUrl = picked ? await uploadPhoto(picked) : undefined;
-      const r = await api.POST('/me/products', { body: { title: d.title!.trim(), priceKzt: Number(d.priceKzt), imageUrl } });
+      const stock = d.stock?.trim() ? Number(d.stock) : null;
+      const r = await api.POST('/me/products', { body: { title: d.title!.trim(), priceKzt: Number(d.priceKzt), imageUrl, stock } });
       if (r.error) {
         if (!showServerFieldError(addForm, r.error, fieldMsgs)) $('#add-err', root).textContent = 'Не получилось добавить товар. Попробуйте ещё раз.';
         btn.disabled = false; btn.textContent = 'Добавить товар';
@@ -185,6 +190,15 @@ export async function dashboard(root: HTMLElement) {
     } catch (err) {
       if (label) label.textContent = (err as Error).message.slice(0, 40);
     }
+  }));
+  // #110: sellers from the interviews sold one item twice; a stock count blocks the order button at 0. Empty = do not track.
+  root.querySelectorAll<HTMLButtonElement>('[data-stock]').forEach((b) => b.addEventListener('click', async () => {
+    const answer = prompt('Сколько штук в наличии? Оставьте пустым, чтобы не считать.', b.dataset.current ?? '');
+    if (answer === null) return;
+    const n = answer.trim() === '' ? null : Number(answer.trim());
+    if (n !== null && (!Number.isInteger(n) || n < 0 || n > 100000)) { alert('Введите целое число от 0 до 100 000 или оставьте пустым.'); return; }
+    await api.PATCH('/me/products/{id}', { params: { path: { id: b.dataset.stock! } }, body: { stock: n } });
+    void dashboard(root);
   }));
   root.querySelectorAll<HTMLButtonElement>('[data-ai]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true; b.textContent = 'Пишем описание…';

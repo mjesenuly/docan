@@ -394,6 +394,8 @@ export interface components {
             description: string;
             imageUrl: string | null;
             isActive: boolean;
+            /** @description Items left. null = not tracked (unlimited). Orders reserve stock; declined/cancelled orders return it (#110). */
+            stock: number | null;
         };
         ProductInput: {
             title?: string;
@@ -402,6 +404,8 @@ export interface components {
             /** Format: uri */
             imageUrl?: string;
             isActive?: boolean;
+            /** @description Items left. null = not tracked (unlimited). Orders reserve stock; declined/cancelled orders return it (#110). */
+            stock?: number | null;
         };
         Created: {
             id: string;
@@ -469,6 +473,10 @@ export interface components {
             priceKzt: number;
             description: string;
             imageUrl: string | null;
+            /** @description Items left. null = not tracked (unlimited). Orders reserve stock; declined/cancelled orders return it (#110). */
+            stock: number | null;
+            /** @description false when stock is tracked and 0 */
+            inStock: boolean;
         };
         OrderRequest: {
             productId: string;
@@ -1015,6 +1023,15 @@ export interface operations {
             };
             /** @description Error */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description out_of_stock: not enough items left */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

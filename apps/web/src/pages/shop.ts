@@ -63,7 +63,9 @@ export async function shop(root: HTMLElement, handle: string) {
           <h3>${esc(p.title)}</h3>
           <span class="price-l">${kzt(p.priceKzt)}</span>
           ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
-          <button class="btn sm" data-order="${esc(p.id)}">Заказать</button>
+          ${p.inStock
+            ? `${p.stock !== null && p.stock <= 3 ? `<span class="stock-left">Осталось ${p.stock} шт.</span>` : ''}<button class="btn sm" data-order="${esc(p.id)}">Заказать</button>`
+            : '<span class="soldout">Нет в наличии</span>'}
         </div>
       </article>`).join('') || `<p class="none">${s.products.length ? 'Ничего не нашлось. Попробуйте другое слово.' : 'Скоро здесь появятся товары.'}</p>`;
     root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
@@ -120,6 +122,8 @@ export async function shop(root: HTMLElement, handle: string) {
     if (res.data) { dlg.close(); go(`/order/${res.data.token}`); return; }
     if (res.response.status === 400 && showServerFieldError(form, res.error, { buyerName: 'Как к вам обращаться? Минимум 2 буквы', buyerPhone: 'Номер казахстанского мобильного: +7 7XX XXX XX XX', quantity: 'От 1 до 100 штук' })) return;
     $('#err', root).textContent = res.response.status === 429 ? 'Слишком много заказов подряд. Подождите минуту и отправьте снова.'
-      : res.response.status === 404 ? 'Этот товар больше недоступен. Обновите страницу.' : 'Не получилось отправить заказ. Попробуйте ещё раз.';
+      : res.response.status === 404 ? 'Этот товар больше недоступен. Обновите страницу.'
+      : res.response.status === 409 ? 'Столько этого товара уже нет в наличии. Уменьшите количество или выберите другой товар.'
+      : 'Не получилось отправить заказ. Попробуйте ещё раз.';
   });
 }

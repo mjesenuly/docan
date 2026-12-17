@@ -14,6 +14,7 @@ export const rules: Record<string, Rule> = {
   newPassword: (v) => (v.length >= 8 ? null : 'Минимум 8 символов'),
   password: (v) => (v ? null : 'Введите пароль'),
   title: (v) => (!v.trim() ? 'Введите название товара' : v.length > 120 ? 'Не длиннее 120 символов' : null),
+  stock: (v) => (v.trim() === '' || (/^\d+$/.test(v.trim()) && Number(v) <= 100_000) ? null : 'Целое число от 0 или оставьте пустым'),
   priceKzt: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 100_000_000 ? null : 'Цена — целое число от 1 ₸'),
   displayName: (v) => (!v.trim() ? 'Введите название магазина' : v.length > 80 ? 'Не длиннее 80 символов' : null),
   bio: (v) => (v.length > 300 ? 'Не длиннее 300 символов' : null),

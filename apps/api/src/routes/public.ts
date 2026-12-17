@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { cached, shopKey } from '../lib/cache.js';
+import { cached, invalidateSeller, shopKey } from '../lib/cache.js';
 import { createOrder, publicOrder, type OrderRow } from '../lib/orders.js';
 import { enqueueClick } from '../lib/clicks.js';
 import { FieldError, NON_BLANK, normalizeKzPhone } from '../lib/validate.js';
@@ -8,7 +8,7 @@ import type { Deps } from '../app.js';
 interface Shop {
   handle: string; displayName: string; bio: string; kaspiLink: string | null; avatarUrl: string | null;
   links: { id: string; title: string; url: string }[];
-  products: { id: string; title: string; priceKzt: number; description: string; imageUrl: string | null }[];
+  products: { id: string; title: string; priceKzt: number; description: string; imageUrl: string | null; stock: number | null; inStock: boolean }[];
 }
 
 export async function loadShop(deps: Deps, handle: string): Promise<Shop | null> {
@@ -17,12 +17,12 @@ export async function loadShop(deps: Deps, handle: string): Promise<Shop | null>
   if (!seller) return null;
   const [links, products] = await Promise.all([
     deps.db.query('SELECT id, title, url FROM link WHERE seller_id = $1 ORDER BY position, id', [seller.id]),
-    deps.db.query('SELECT id, title, price_kzt, description, image_url FROM product WHERE seller_id = $1 AND is_active ORDER BY id', [seller.id]),
+    deps.db.query('SELECT id, title, price_kzt, description, image_url, stock FROM product WHERE seller_id = $1 AND is_active ORDER BY id', [seller.id]),
   ]);
   return {
     handle: seller.handle, displayName: seller.display_name, bio: seller.bio, kaspiLink: seller.kaspi_link, avatarUrl: seller.avatar_url,
     links: links.rows,
-    products: products.rows.map((p) => ({ id: p.id, title: p.title, priceKzt: p.price_kzt, description: p.description, imageUrl: p.image_url })),
+    products: products.rows.map((p) => ({ id: p.id, title: p.title, priceKzt: p.price_kzt, description: p.description, imageUrl: p.image_url, stock: p.stock, inStock: p.stock === null || p.stock > 0 })),
   };
 }
 
@@ -51,6 +51,8 @@ export async function publicRoutes(app: FastifyInstance, deps: Deps) {
     if (buyerName.length < 2) throw new FieldError('buyerName', 'Name must be at least 2 characters');
     const res = await createOrder(db, { handle: req.params.handle.toLowerCase(), ...req.body, buyerName, buyerPhone, idempotencyKey: String(req.headers['idempotency-key']) });
     if (!res) return reply.code(404).send({ error: 'product_not_found' });
+    if ('error' in res) return reply.code(409).send({ error: res.error, field: 'quantity', message: 'Not enough items left' });
+    if (res.stockChanged) await invalidateSeller(db, deps.redis, res.order.seller_id);
     if (res.created) await deps.notifyQueue.add('new-order', { kind: 'new-order', orderId: res.order.id }, { jobId: `new-order-${res.order.id}` });
     return reply.code(res.created ? 201 : 200).send(publicOrder(res.order));
   });

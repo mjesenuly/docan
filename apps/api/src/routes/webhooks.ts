@@ -5,6 +5,7 @@ import { BOT_HELP } from '../lib/telegram.js';
 import { handleDevMessage } from '../devbot.js';
 import { decideOrder, type DecisionResult, type SellerOrderStatus } from '../lib/orders.js';
 import { expireOpenCheckouts } from '../lib/checkout-close.js';
+import { invalidateSeller } from '../lib/cache.js';
 import type { Deps } from '../app.js';
 
 function safeEqual(a: string, b: string): boolean {
@@ -50,6 +51,7 @@ async function decideFromChat(deps: Deps, chatId: number, orderId: string, statu
   if (!sellerId) return { error: 'not_found' };
   const res = await decideOrder(deps.db, sellerId, orderId, status);
   if ('order' in res && (status === 'paid' || status === 'cancelled')) await expireOpenCheckouts(deps, res.order.id);
+  if ('order' in res && (status === 'declined' || status === 'cancelled')) await invalidateSeller(deps.db, deps.redis, sellerId);
   return res;
 }
 
