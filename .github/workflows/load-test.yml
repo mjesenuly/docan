@@ -51,8 +51,7 @@ jobs:
           k6 run -q --tag tier=${{ matrix.tier }} -e TIER=${{ matrix.tier }} -e DURATION=${{ inputs.duration }} -e BROWSER_VUS=2 \
             browser.js > /tmp/browser.log 2>&1 &
           BPID=$!
-          k6 run -q -e TIER=${{ matrix.tier }} -e RATE=$RATE -e DURATION=${{ inputs.duration }} \
-            --http-debug=false protocol.js || echo "thresholds crossed (recorded in summary)"
+          k6 run -q -e TIER=${{ matrix.tier }} -e RATE=$RATE -e DURATION=${{ inputs.duration }} protocol.js || echo "thresholds crossed (recorded in summary)"
           wait $BPID || echo "browser thresholds crossed"
           tail -5 /tmp/browser.log || true
           echo "END=$(date +%s)" >> "$GITHUB_ENV"
