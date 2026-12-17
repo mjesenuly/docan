@@ -73,7 +73,15 @@ export async function withRetry<T>(
 export async function fetchJson<T>(url: string, init: RequestInit & { timeoutMs: number }): Promise<T> {
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(init.timeoutMs) });
   const text = await res.text();
-  if (!res.ok) throw new HttpError(res.status, `${new URL(url).host} responded ${res.status}`);
+  if (!res.ok) {
+    // Only the provider's error type/code goes into the message — never the body, which may echo input.
+    let detail = '';
+    try {
+      const e = (JSON.parse(text) as { error?: { type?: unknown; code?: unknown; status?: unknown } }).error;
+      detail = [e?.type, e?.code, e?.status].filter((v) => typeof v === 'string' && /^[\w.-]{1,60}$/.test(v)).join('/');
+    } catch { /* not JSON */ }
+    throw new HttpError(res.status, `${new URL(url).host} responded ${res.status}${detail ? ` (${detail})` : ''}`);
+  }
   return (text ? JSON.parse(text) : {}) as T;
 }
 

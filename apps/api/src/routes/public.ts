@@ -68,7 +68,7 @@ export async function publicRoutes(app: FastifyInstance, deps: Deps) {
     // Pay only after the seller accepts; accepted is final, so a declined order can never reach checkout.
     if (o.status !== 'accepted') return reply.code(409).send({ error: o.status === 'new' ? 'order_not_accepted' : 'order_not_payable' });
     try {
-      const session = await deps.stripe.createCheckout({ orderToken: o.public_token, title: o.product_title ?? 'Docan order', amountKzt: o.amount_kzt, idempotencyKey: `checkout-${o.id}` });
+      const session = await deps.stripe.createCheckout({ orderToken: o.public_token, title: o.product_title ?? 'Docan order', amountKzt: o.amount_kzt, idempotencyKey: `checkout-${o.public_token}` });
       await db.query('INSERT INTO payment (order_id, stripe_session_id, amount_kzt) VALUES ($1,$2,$3) ON CONFLICT (stripe_session_id) DO NOTHING', [o.id, session.id, o.amount_kzt]);
       return { url: session.url };
     } catch (err) {

@@ -17,6 +17,10 @@ export function createStripe(cfg: Config): StripeClient {
   }
   return {
     createCheckout(i) {
+      // Stripe needs expires_at ≥ 30 min ahead. Rounding to the minute keeps the request body identical
+      // for a double click, and putting it into the Idempotency-Key means a later press is a new request
+      // instead of a "same key, different parameters" 400 (#92).
+      const expiresAt = Math.floor(Date.now() / 60_000) * 60 + 31 * 60;
       const form = new URLSearchParams({
         mode: 'payment',
         success_url: `${cfg.publicWebUrl}/order/${i.orderToken}?paid=1`,
@@ -27,8 +31,8 @@ export function createStripe(cfg: Config): StripeClient {
         'line_items[0][price_data][unit_amount]': String(i.amountKzt * 100),
         'line_items[0][price_data][product_data][name]': i.title,
         'metadata[order_token]': i.orderToken,
-        // Stripe's minimum: the payment page closes after 30 minutes.
-        expires_at: String(Math.floor(Date.now() / 1000) + 30 * 60),
+        // The payment page closes after ~30 minutes (Stripe's minimum).
+        expires_at: String(expiresAt),
       });
       return guarded(stripeBreaker, () =>
         fetchJson<{ id: string; url: string }>('https://api.stripe.com/v1/checkout/sessions', {
@@ -36,7 +40,7 @@ export function createStripe(cfg: Config): StripeClient {
           headers: {
             authorization: `Bearer ${cfg.stripeSecretKey}`,
             'content-type': 'application/x-www-form-urlencoded',
-            'idempotency-key': i.idempotencyKey,
+            'idempotency-key': `${i.idempotencyKey}-${expiresAt}`,
           },
           body: form,
           timeoutMs: 8_000,
