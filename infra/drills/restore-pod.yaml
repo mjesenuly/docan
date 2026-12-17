@@ -1,0 +1,41 @@
+# Isolated restore target: a throwaway Postgres started inside this pod (no access to any live database
+# except a read-only row count on the source). The dump comes from the per-namespace backup directory.
+apiVersion: v1
+kind: Pod
+metadata: { name: drill-restore-${TS}, namespace: ${NS}, labels: { app: drill-restore } }
+spec:
+  restartPolicy: Never
+  securityContext: { runAsNonRoot: true, runAsUser: 26, fsGroup: 26 }
+  containers:
+    - name: restore
+      image: ghcr.io/cloudnative-pg/postgresql:16
+      env:
+        - { name: SRC_HOST, value: docan-pg-rw }
+        - name: SRC_USER
+          valueFrom: { secretKeyRef: { name: docan-pg-app, key: username } }
+        - name: PGPASSWORD
+          valueFrom: { secretKeyRef: { name: docan-pg-app, key: password } }
+        - { name: MODE, value: "${MODE}" }
+      command: ["bash", "-c"]
+      args:
+        - |
+          set -euo pipefail
+          DUMP=$(ls -1t /backups/*.dump | head -1)
+          echo "dump=$(basename "$DUMP") bytes=$(stat -c %s "$DUMP") taken=$(date -u -r "$DUMP" +%FT%TZ)"
+          pg_restore --list "$DUMP" > /tmp/toc && echo "toc_entries=$(grep -c ';' /tmp/toc)"
+          [ "$MODE" = "verify-only" ] && { echo "result=archive-ok"; exit 0; }
+          T0=$(date +%s%3N)
+          initdb -D /tmp/db -A trust >/dev/null && pg_ctl -D /tmp/db -o "-k /tmp -p 6543 -c listen_addresses=''" -l /tmp/pg.log start >/dev/null
+          createdb -h /tmp -p 6543 app
+          pg_restore -h /tmp -p 6543 -d app --no-owner --no-privileges "$DUMP"
+          T1=$(date +%s%3N); echo "restore_ms=$((T1-T0))"
+          for t in seller product orders payment image click webhook_event oncall_subscriber schema_migrations; do
+            live=$(psql -h "$SRC_HOST" -U "$SRC_USER" -d app -tAc "select count(*) from $t" 2>/dev/null || echo n/a)
+            restored=$(psql -h /tmp -p 6543 -d app -tAc "select count(*) from $t" 2>/dev/null || echo n/a)
+            echo "table=$t live=$live restored=$restored"
+          done
+          psql -h /tmp -p 6543 -d app -tAc "select 'order_numbers_unique=' || (count(*) = count(distinct (seller_id, number))) from orders"
+          echo "result=restored"
+      volumeMounts: [{ name: backups, mountPath: /backups, readOnly: true }]
+      resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: "1", memory: 512Mi } }
+  volumes: [{ name: backups, hostPath: { path: /var/backups/docan/${NS}, type: Directory } }]
