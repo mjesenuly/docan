@@ -139,13 +139,20 @@ def _safe_path(path):
 def apply_edit_blocks(text):
     """Apply SEARCH/REPLACE edits (each SEARCH must match exactly once) and new-file blocks. Returns (written, rejected)."""
     written, rejected = [], []
+    # Tolerate common model formatting: code fences, backticked paths, a missing END marker.
+    text = re.sub(r"^```[a-zA-Z]*\s*$", "", text, flags=re.M)
+    text = re.sub(r"===\s*(EDIT|FILE):\s*`?([^\s`]+)`?\s*===", r"=== \1: \2 ===", text)
+    text = re.sub(r"\n(?==== (EDIT|FILE): )", "\n=== END ===\n", text) + "\n=== END ==="
     for path, body in re.findall(r"=== EDIT: (\S+) ===\n(.*?)\n=== END ===", text, re.S):
         fp = ROOT / path
         if not _safe_path(path) or not fp.exists():
             rejected.append(f"{path}: not allowed or missing")
             continue
         src = fp.read_text()
-        for search, repl in re.findall(r"<<<<<<< SEARCH\n(.*?)\n=======\n(.*?)\n?>>>>>>> REPLACE", body, re.S):
+        pairs = re.findall(r"<{5,8} ?SEARCH\n(.*?)\n={5,8}\n(.*?)\n?>{5,8} ?REPLACE", body, re.S)
+        if not pairs:
+            rejected.append(f"{path}: EDIT block without SEARCH/REPLACE pairs")
+        for search, repl in pairs:
             if src.count(search) != 1:
                 rejected.append(f"{path}: SEARCH matched {src.count(search)} times: {search[:80]!r}")
                 continue
@@ -341,7 +348,7 @@ class Run:
             written, rejected = apply_edit_blocks(text)
         if any(w == "docs/specs/openapi.yaml" for w in written):
             sh("npm run gen:types")
-        return (0 if written else 1), text[-1500:], tokens, micros, {"mode": "direct", "model": CODE_MODEL, "files_written": written, "rejected_edits": rejected[:5]}
+        return (0 if written else 1), (text[:700] + "\n…\n" + text[-700:]), tokens, micros, {"mode": "direct", "model": CODE_MODEL, "files_written": written, "rejected_edits": rejected[:5]}
 
     def _revert_outside_allowed(self):
         _, st = sh("git status --porcelain")
