@@ -1,6 +1,6 @@
-import bcrypt from 'bcryptjs';
 import type { FastifyInstance } from 'fastify';
 import { issueSession, SESSION_COOKIE } from '../lib/auth.js';
+import { hashPassword, verifyPassword } from '../lib/password.js';
 import type { Deps } from '../app.js';
 
 const HANDLE = '^[a-z0-9_]{3,30}$';
@@ -17,7 +17,7 @@ export async function authRoutes(app: FastifyInstance, deps: Deps) {
       handle: { type: 'string', pattern: HANDLE }, ref: { type: 'string', maxLength: 30 } } } },
   }, async (req, reply) => {
     const { email, password, handle, ref } = req.body;
-    const hash = await bcrypt.hash(password, 10);
+    const hash = await hashPassword(password);
     const r = await deps.db.query<{ id: string }>(
       `INSERT INTO seller (email, password_hash, handle, display_name, referred_by_handle) VALUES (lower($1), $2, $3, $3, $4)
        ON CONFLICT DO NOTHING RETURNING id`, [email, hash, handle, ref ?? null]);
@@ -34,7 +34,9 @@ export async function authRoutes(app: FastifyInstance, deps: Deps) {
   }, async (req, reply) => {
     const r = await deps.db.query<{ id: string; handle: string; password_hash: string }>('SELECT id, handle, password_hash FROM seller WHERE email = lower($1)', [req.body.email]);
     const s = r.rows[0];
-    if (!s || !(await bcrypt.compare(req.body.password, s.password_hash))) return reply.code(401).send({ error: 'invalid_credentials' });
+    const v = s ? await verifyPassword(req.body.password, s.password_hash) : { ok: false, needsRehash: false };
+    if (!s || !v.ok) return reply.code(401).send({ error: 'invalid_credentials' });
+    if (v.needsRehash) await deps.db.query('UPDATE seller SET password_hash = $2 WHERE id = $1', [s.id, await hashPassword(req.body.password)]);
     reply.setCookie(SESSION_COOKIE, await issueSession(deps.cfg.sessionSecret, s.id), cookieOpts);
     return { id: s.id, handle: s.handle };
   });
