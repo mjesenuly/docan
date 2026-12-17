@@ -40,6 +40,10 @@ flowchart LR
 4. Send `/dev <what to build>` or a voice message.
 
 ## Model providers (17 Dec)
-The graph is provider-agnostic. With `ANTHROPIC_API_KEY` it uses Claude (Messages API for intake/spec/architecture/red team, **Claude Code** headless for implementation). Without it, and with `GEMINI_API_KEY`, it uses Gemini on the free tier (`generateContent` for the reasoning nodes, **Gemini CLI** headless `gemini -p … --approval-mode yolo -o json` for implementation). Same nodes, journal, token budget and retry limit; the dollar cost is $0 on the free tier and tokens are still counted.
+The graph is provider-agnostic. With `ANTHROPIC_API_KEY` it uses Claude (Messages API for intake/spec/architecture/red team, **Claude Code** headless for implementation). Without it, and with `GEMINI_API_KEY`, it uses Gemini on the free tier (`generateContent` for the reasoning nodes, **Gemini CLI** headless `gemini -p … --approval-mode yolo -o json` for implementation; by default the **direct coder**: the model sees only the architect's planned files and returns SEARCH/REPLACE edit blocks, since Gemini CLI exceeded the free per-minute quota). QA also has an **acceptance gate** (reviewer checks the diff against the spec). Same nodes, journal, token budget and retry limit; the dollar cost is $0 on the free tier and tokens are still counted.
 
 **Isolation of the coding agent** (it can run shell commands): it runs in an environment without GitHub, Telegram or other model credentials; `actions/checkout` does not persist credentials, so the agent cannot push; agent-written code and tests in QA run in the same credential-free environment; any change outside `apps/`, `docs/`, `e2e/` is reverted and fails the attempt; the orchestrator alone commits and pushes the `phone/<issue>-…` branch and opens the PR.
+
+
+## Real runs
+See `presentation/dev-info.md` → Phone → dev: 7 runs on issue #140 (17 Dec), the fix each one led to, and the final escalation.

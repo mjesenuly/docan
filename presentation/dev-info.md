@@ -15,7 +15,19 @@ Telegram /dev text or voice (Gemini STT) → API (allow-listed team chat) → Is
 ⇄ QA (lint, types, contract, drift, tests, build) + red-team reviewer, ≤ 3 attempts, $3 budget
 → PR + CI + deploy branch to dev.docan.kz → phone reply: PR, dev URL, tests, $ → human merge + production approval
 ```
-**Status (17 Dec, 19:15):** pipeline code, workflow and bot entry are merged; a real end-to-end run needs `ANTHROPIC_API_KEY` and `GITHUB_DISPATCH_TOKEN`, which are not configured yet (issue #4 open). No run is claimed here until one has happened.
+**Status (17 Dec, 21:35): real runs happened, no feature reached dev yet.** Provider: Gemini free tier ($0; no Anthropic budget). Phone message → issue #140 ("WhatsApp button on the order page") → 7 GitHub Actions runs. Each run exposed a real weakness, and each was fixed through its own PR (Refs #4):
+
+| Run | Furthest stage | What stopped it → fix |
+|---|---|---|
+| 50085595560 | implement | Gemini CLI refused an untrusted folder → trust flag (#141) |
+| 50087016970, 50088472415 | implement | free-tier 250k input tokens/min quota hit by Gemini CLI → direct coder that sees only planned files (#142, #143) |
+| 50093415845 | spec | retryable 429 without the error body → quota-aware waits + model fallback (#144) |
+| 50094307737 | QA ×3 → escalated | model rewrote whole files and dropped `decideOrder` → SEARCH/REPLACE edits, clean retries (#145) |
+| 50097260634 | **approval (false green)** | only a migration landed; red team saw an empty diff → PR #146 closed unmerged; acceptance gate + full diff (#147) |
+| 50098681748 | implement | edits not parsed → tolerant parser (#148) |
+| 50099589107 | QA ×3 → escalated | acceptance + red team **passed**, but typecheck/drift/tests/build failed in all 3 attempts → escalated to a human, as designed |
+
+So the graph, budgets, retry limit, escalation, Telegram replies and the run journal are proven on real runs; the free lite model did not write compiling code for a 5-file contract change within 3 attempts. The acceptance gate we added after the false green is the main lesson: green CI is not proof that the spec was implemented. Remaining known gap: a QA reviewer reply with invalid JSON escapes ends the run as `error` instead of `fail`.
 
 ## Prod phone alerts + AI on-call (2.4)
 Grafana alert rules (prod down, 5xx rate, p95 latency) → webhook → `docan-oncall` (read-only: OTel metrics/logs/traces + recent deploys) → Telegram message with suspected cause, top failing route, deployed commit and suggested rollback/fix (`docs/infra/RUNBOOKS.md`). **Proven on 17 Dec** (Game Day, `docs/infra/chaos-gameday.md`): page in 96 s; the drill exposed a wrong AI diagnosis, fixed with replica evidence and a regression test (#120).
