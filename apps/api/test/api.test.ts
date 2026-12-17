@@ -62,7 +62,7 @@ describe('orders', () => {
   });
 
   it('requires an idempotency key and validates input', async () => {
-    const r = await app.inject({ method: 'POST', url: '/api/v1/public/shops/alice_shop/orders', payload: { productId, buyerName: 'A', buyerPhone: '+77010000000', quantity: 1 } });
+    const r = await app.inject({ method: 'POST', url: '/api/v1/public/shops/alice_shop/orders', payload: { productId, buyerName: 'Анна', buyerPhone: '+77010000000', quantity: 1 } });
     expect(r.statusCode).toBe(400);
     const bad = await app.inject({ method: 'POST', url: '/api/v1/public/shops/alice_shop/orders', headers: { 'idempotency-key': 'k-87654321' },
       payload: { productId, buyerName: 'A', buyerPhone: '<script>', quantity: 0 } });
@@ -125,7 +125,7 @@ describe('telegram multi-shop chat', () => {
       await sendTg({ update_id: upd++, message: { chat: { id: 777 }, text: `/start ${new URL(link.json().url).searchParams.get('start')}` } });
       const p = await app.inject({ method: 'POST', url: '/api/v1/me/products', headers: { cookie }, payload: { title: `Товар ${handle}`, priceKzt: 1000 } });
       const o = await app.inject({ method: 'POST', url: `/api/v1/public/shops/${handle}/orders`, headers: { 'idempotency-key': `multi-${handle}-1` },
-        payload: { productId: p.json().id, buyerName: 'Б', buyerPhone: '+77010000000', quantity: 1 } });
+        payload: { productId: p.json().id, buyerName: 'Борис', buyerPhone: '+77010000000', quantity: 1 } });
       orders.push(o.json().token);
     }
     for (const token of orders) {

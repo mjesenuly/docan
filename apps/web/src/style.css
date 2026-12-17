@@ -227,3 +227,7 @@ dialog::backdrop { background: #1b1f3b88; }
 .narrow .picker .btn { width: auto; margin-top: 0; }
 .products .none { grid-column: 1 / -1; }
 .picker label.btn { white-space: nowrap; }
+.field-error { display: block; color: var(--pomegranate); font-size: 13px; font-weight: 600; min-height: 0; margin-top: 4px; }
+.field-error:empty { display: none; }
+input[aria-invalid="true"], .prefix:has(input[aria-invalid="true"]) { border-color: var(--pomegranate); }
+.prefix input[aria-invalid="true"] { border: 0; }

@@ -3,10 +3,11 @@ import type { FastifyInstance } from 'fastify';
 import { requireSeller } from '../lib/auth.js';
 import { shopKey } from '../lib/cache.js';
 import { decideOrder } from '../lib/orders.js';
+import { KASPI_LINK, NON_BLANK } from '../lib/validate.js';
 import type { Deps } from '../app.js';
 
 const productBody = { type: 'object', additionalProperties: false, properties: {
-  title: { type: 'string', minLength: 1, maxLength: 120 }, priceKzt: { type: 'integer', minimum: 0, maximum: 100000000 },
+  title: { type: 'string', minLength: 1, maxLength: 120, pattern: NON_BLANK }, priceKzt: { type: 'integer', minimum: 1, maximum: 100000000 },
   description: { type: 'string', maxLength: 1000 }, imageUrl: { type: 'string', format: 'uri', pattern: '^https?://', maxLength: 500 }, isActive: { type: 'boolean' } } };
 
 interface ProductBody { title?: string; priceKzt?: number; description?: string; imageUrl?: string; isActive?: boolean }
@@ -27,7 +28,8 @@ export async function meRoutes(app: FastifyInstance, deps: Deps) {
 
   app.patch<{ Body: { displayName?: string; bio?: string; kaspiLink?: string | null; avatarUrl?: string | null } }>('/me', {
     schema: { body: { type: 'object', additionalProperties: false, properties: {
-      displayName: { type: 'string', maxLength: 80 }, bio: { type: 'string', maxLength: 300 }, kaspiLink: { type: ['string', 'null'], maxLength: 300 },
+      displayName: { type: 'string', minLength: 1, maxLength: 80, pattern: NON_BLANK }, bio: { type: 'string', maxLength: 300 },
+      kaspiLink: { anyOf: [{ type: 'string', pattern: KASPI_LINK, maxLength: 300 }, { type: 'null' }] },
       avatarUrl: { anyOf: [{ type: 'string', format: 'uri', pattern: '^https?://', maxLength: 500 }, { type: 'null' }] } } } },
   }, async (req, reply) => {
     const b = req.body;
@@ -75,9 +77,9 @@ export async function meRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   app.get('/me/orders', async (req) => {
-    const r = await db.query(`SELECT o.id, o.public_token, o.buyer_name, o.buyer_phone, o.quantity, o.amount_kzt, o.status, o.created_at, p.title
+    const r = await db.query(`SELECT o.id, o.number, o.public_token, o.buyer_name, o.buyer_phone, o.quantity, o.amount_kzt, o.status, o.created_at, p.title
       FROM orders o JOIN product p ON p.id = o.product_id WHERE o.seller_id = $1 ORDER BY o.created_at DESC LIMIT 100`, [req.sellerId]);
-    return r.rows.map((o) => ({ id: o.id, token: o.public_token, buyerName: o.buyer_name, buyerPhone: o.buyer_phone, quantity: o.quantity,
+    return r.rows.map((o) => ({ id: o.id, number: o.number, token: o.public_token, buyerName: o.buyer_name, buyerPhone: o.buyer_phone, quantity: o.quantity,
       amountKzt: o.amount_kzt, status: o.status, productTitle: o.title, createdAt: o.created_at }));
   });
 
@@ -86,7 +88,7 @@ export async function meRoutes(app: FastifyInstance, deps: Deps) {
   }, async (req, reply) => {
     const res = await decideOrder(db, req.sellerId!, req.params.id, req.body.status);
     if ('error' in res) return reply.code(res.error === 'not_found' ? 404 : 409).send({ error: res.error });
-    return { id: res.order.id, status: res.order.status };
+    return { id: res.order.id, number: res.order.number, status: res.order.status };
   });
 
   app.post('/me/telegram-link', async (req) => {

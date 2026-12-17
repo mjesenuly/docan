@@ -15,6 +15,7 @@ import { meRoutes } from './routes/me.js';
 import { publicRoutes } from './routes/public.js';
 import { webhookRoutes } from './routes/webhooks.js';
 import { imageRoutes } from './routes/images.js';
+import { FieldError } from './lib/validate.js';
 
 export interface Deps {
   cfg: Config; db: Db; redis: Redis; notifyQueue: Queue<NotifyJob>;
@@ -53,6 +54,17 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
 
   app.addHook('preHandler', async (req) => {
     if (req.sellerId) trace.getActiveSpan()?.setAttribute('user.id', req.sellerId);
+  });
+
+  // Validation errors name the offending field so the client can show the message under it.
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof FieldError) return reply.code(400).send({ error: 'invalid_field', field: err.field, message: err.message });
+    const v = (err as { validation?: { instancePath?: string; params?: { missingProperty?: string } }[] }).validation?.[0];
+    if (v) {
+      const field = v.params?.missingProperty ?? v.instancePath?.split('/')[1] ?? 'body';
+      return reply.code(400).send({ error: 'invalid_field', field, message: (err as Error).message });
+    }
+    return reply.send(err);
   });
 
   app.get('/healthz', async () => ({ ok: true }));

@@ -1080,6 +1080,13 @@
         "properties": {
           "error": {
             "type": "string"
+          },
+          "field": {
+            "type": "string",
+            "description": "Invalid field name (validation errors)"
+          },
+          "message": {
+            "type": "string"
           }
         }
       },
@@ -1094,7 +1101,7 @@
         "properties": {
           "email": {
             "type": "string",
-            "format": "email",
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$",
             "maxLength": 200
           },
           "password": {
@@ -1196,18 +1203,25 @@
         "properties": {
           "displayName": {
             "type": "string",
-            "maxLength": 80
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "bio": {
             "type": "string",
             "maxLength": 300
           },
           "kaspiLink": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 300
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^https://([a-z0-9-]+\\.)*kaspi\\.kz/",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "avatarUrl": {
             "anyOf": [
@@ -1266,11 +1280,12 @@
           "title": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 120
+            "maxLength": 120,
+            "pattern": "\\S"
           },
           "priceKzt": {
             "type": "integer",
-            "minimum": 0,
+            "minimum": 1,
             "maximum": 100000000
           },
           "description": {
@@ -1339,7 +1354,8 @@
           "amountKzt",
           "status",
           "productTitle",
-          "createdAt"
+          "createdAt",
+          "number"
         ],
         "properties": {
           "id": {
@@ -1369,6 +1385,11 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Per-shop sequential order number (#1, #2, …)"
           }
         }
       },
@@ -1409,6 +1430,10 @@
           },
           "status": {
             "$ref": "#/components/schemas/OrderStatus"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       },
@@ -1551,12 +1576,15 @@
           },
           "buyerName": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 80
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "\\S"
           },
           "buyerPhone": {
             "type": "string",
-            "pattern": "^\\+?[0-9 ()-]{7,20}$"
+            "minLength": 10,
+            "maxLength": 25,
+            "description": "Kazakhstan mobile in any common form (8 7XX…, +7 7XX…, 7XX…); stored as +77XXXXXXXXX"
           },
           "quantity": {
             "type": "integer",
@@ -1573,7 +1601,8 @@
           "quantity",
           "amountKzt",
           "productTitle",
-          "createdAt"
+          "createdAt",
+          "number"
         ],
         "properties": {
           "token": {
@@ -1594,6 +1623,11 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Per-shop sequential order number (#1, #2, …)"
           }
         }
       },
