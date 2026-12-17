@@ -22,6 +22,7 @@ spec:
           {{- include "docan.containerSecurity" . | nindent 10 }}
           resources: {{- toYaml .Values.web.resources | nindent 12 }}
           startupProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 2, failureThreshold: 15 }
+          startupProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 2, failureThreshold: 15 }
           livenessProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 10 }
           readinessProbe: { httpGet: { path: /healthz, port: http }, timeoutSeconds: 3, periodSeconds: 5 }
           # Drain: keep serving while NGINX removes this endpoint, otherwise in-flight requests get 502.
