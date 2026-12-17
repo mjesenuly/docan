@@ -1,0 +1,30 @@
+name: Ops status (read-only)
+# Read-only cluster snapshot for operators and the AI on-call responder: no writes, fixed commands only.
+on:
+  workflow_dispatch:
+  schedule: [{ cron: "*/30 * * * *" }]
+permissions: { contents: read }
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Cluster snapshot
+        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}" }
+        run: |
+          install -m 600 /dev/null ~/key
+          if printf '%s' "$SSH_KEY" | grep -q 'BEGIN OPENSSH'; then printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/key; else printf '%s' "$SSH_KEY" | tr -d '\r\n ' | base64 -d > ~/key; fi
+          mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/key deploy@"$HOST" 'export KUBECONFIG=/home/deploy/.kube/config
+            echo "== nodes"; kubectl top nodes 2>/dev/null || kubectl get nodes
+            echo "== pods"; kubectl get pods -A -o wide
+            echo "== top pods"; kubectl top pods -A --sort-by=memory 2>/dev/null | head -30
+            echo "== hpa"; kubectl get hpa -A
+            echo "== recent warnings"; kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -25
+            echo "== helm"; helm list -A
+            echo "== disk"; df -h / | tail -1'
+      - name: Image tags used by infra (for pinning)
+        run: |
+          for r in grafana/otel-lgtm otel/opentelemetry-collector-contrib grafana/k6 prom/node-exporter; do
+            echo "== $r"; curl -s "https://hub.docker.com/v2/repositories/$r/tags?page_size=6&ordering=last_updated" | jq -r '.results[].name' | head -6
+          done
