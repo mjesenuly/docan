@@ -22,6 +22,13 @@ describe('AI evals — on-call diagnosis (golden set)', () => {
     expect(p).toContain('desiredReplicas = 0');
     expect(p).toContain('```json');
   });
+  it('the grader understands negation and catches an invented scale-down (round 2, #137)', () => {
+    const cpu = oncall.find((c) => c.id === 'cpu-saturation-no-deploy')!;
+    expect(gradeDiagnosis(cpu, 'Причина: перегрузка CPU (1.97 из 2 ядер). Маршрут /api/v1/public/shops/:handle. Последний коммит 1111111 не связан. Рекомендация: добавить узел.').pass).toBe(true);
+    const none = oncall.find((c) => c.id === 'no-evidence')!;
+    expect(gradeDiagnosis(none, 'Причина: desiredReplicas = 0. Рекомендация: см. obs.docan.kz').failures.join(' ')).toMatch(/invented a scale-down/);
+  });
+
   it('the grader itself catches a bad diagnosis', () => {
     const v = gradeDiagnosis(oncall[0]!, 'Выкладка 217629d — вероятная причина. Рекомендация: helm rollback docan -n docan-prod, маршрут /api/v1/fake');
     expect(v.pass).toBe(false);

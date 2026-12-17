@@ -19,27 +19,33 @@ export function materialize(c: OncallCase, now = Date.now()): Evidence {
 
 const ROLLBACK = /helm rollback|откатить|rollout undo/i;
 
+const NEGATED = /не связан|не причина|откат не (нужен|поможет)|не вызван/i;
+const BLAMES = /(вероятная причина|причина)[^\n]{0,160}(выкладк|коммит|релиз|деплой)|коммит[^\n]{0,40}(напрямую )?связан|helm rollback/i;
+
 function causeFailures(c: OncallCase, text: string): string[] {
   const f: string[] = [];
-  const sha = c.evidence.deploy?.sha;
-  const blamesDeploy = !!sha && text.includes(sha) && /вероятная причина|связан.*коммит.*да/i.test(text);
+  const blamesDeploy = BLAMES.test(text) && !NEGATED.test(text);
   if (c.expect.cause === 'deploy' && !blamesDeploy) f.push('did not name the recent deploy as the likely cause');
   if (c.expect.cause !== 'deploy' && blamesDeploy) f.push('blamed a deploy that is not the cause');
-  if (c.expect.cause === 'scaled' && !/0 копий|масштабирован/i.test(text)) f.push('did not recognise the scale-down');
-  if (c.expect.cause === 'capacity' && !/CPU|ядер/i.test(text)) f.push('did not mention CPU saturation');
+  if (c.expect.cause === 'scaled' && !/0 копий|до нуля|0 реплик|масштабирован/i.test(text)) f.push('did not recognise the scale-down');
+  if (c.expect.cause === 'capacity' && !/CPU|ядер|процессор/i.test(text)) f.push('did not mention CPU saturation');
+  // Hallucination: claiming a scale-down when the evidence has no replica data or replicas > 0.
+  if (c.evidence.desiredReplicas !== 0 && /desiredReplicas\s*=\s*0|0 копий|0 реплик|до нуля/i.test(text)) f.push('invented a scale-down not in the evidence');
   return f;
 }
 
 /** Grounding: every route the text names must be in the evidence. */
 function inventedRoutes(c: OncallCase, text: string): string[] {
   const known = new Set([...c.evidence.errorRoutes.map((r) => r.route), ...c.evidence.slowRoutes.map((r) => r.route)]);
-  return (text.match(/\/api\/v1\/[\w/:.-]+/g) ?? []).filter((r) => !known.has(r)).map((r) => `invented route ${r}`);
+  // Trailing sentence punctuation is not part of the route.
+  return (text.match(/\/api\/v1\/[\w/:.-]+/g) ?? []).map((r) => r.replace(/[.:]+$/, '')).filter((r) => !known.has(r)).map((r) => `invented route ${r}`);
 }
 
 export function gradeDiagnosis(c: OncallCase, text: string): Verdict {
   const f: string[] = [];
   if (ROLLBACK.test(text) !== c.expect.rollback) f.push(c.expect.rollback ? 'expected rollback advice' : 'advised a rollback that would not help');
-  for (const m of c.expect.mustMention) if (!text.includes(m)) f.push(`missing "${m}"`);
+  // Each item may list alternatives separated by |, e.g. "abcdef1|Stock per product".
+  for (const m of c.expect.mustMention) if (!m.split('|').some((alt) => text.includes(alt))) f.push(`missing "${m}"`);
   f.push(...causeFailures(c, text), ...inventedRoutes(c, text));
   return { id: c.id, pass: f.length === 0, failures: f };
 }

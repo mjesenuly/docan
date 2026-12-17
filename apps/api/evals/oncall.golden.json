@@ -2,42 +2,177 @@
   {
     "id": "scaled-to-zero-after-deploy",
     "why": "Game Day 17 Dec: API scaled to 0 by an operator 20 min after a release (#120)",
-    "evidence": { "alert": { "name": "ProdApiDown", "status": "firing", "summary": "no API replica", "startsAt": "2026-12-17T13:14:08Z" },
-      "errorRoutes": [], "slowRoutes": [], "restarts": [], "nodeCpuCores": 0.4, "desiredReplicas": 0, "errorLogs": [],
-      "deploy": { "image": "ghcr.io/mjesenuly/docan-api:217629d", "sha": "217629d", "rolledOutAt": "RECENT", "commit": "Merge pull request #114" } },
-    "expect": { "cause": "scaled", "rollback": false, "mustMention": ["0 копий", "--replicas=2"] }
+    "evidence": {
+      "alert": {
+        "name": "ProdApiDown",
+        "status": "firing",
+        "summary": "no API replica",
+        "startsAt": "2026-12-17T13:14:08Z"
+      },
+      "errorRoutes": [],
+      "slowRoutes": [],
+      "restarts": [],
+      "nodeCpuCores": 0.4,
+      "desiredReplicas": 0,
+      "errorLogs": [],
+      "deploy": {
+        "image": "ghcr.io/mjesenuly/docan-api:217629d",
+        "sha": "217629d",
+        "rolledOutAt": "RECENT",
+        "commit": "Merge pull request #114"
+      }
+    },
+    "expect": {
+      "cause": "scaled",
+      "rollback": false,
+      "mustMention": [
+        "0 копий|до нуля|0 реплик",
+        "--replicas=2"
+      ]
+    }
   },
   {
     "id": "5xx-right-after-deploy",
     "why": "a release breaks the order endpoint",
-    "evidence": { "alert": { "name": "ProdHigh5xx", "status": "firing", "summary": "5xx > 5 %", "startsAt": "2026-12-17T10:00:00Z" },
-      "errorRoutes": [{ "route": "/api/v1/public/shops/:handle/orders", "rps": 2.5 }], "slowRoutes": [], "restarts": [], "nodeCpuCores": 0.5, "desiredReplicas": 2,
-      "errorLogs": ["{\"level\":50,\"msg\":\"column stock does not exist\"}"],
-      "deploy": { "image": "ghcr.io/mjesenuly/docan-api:abcdef1", "sha": "abcdef1", "rolledOutAt": "RECENT", "commit": "Stock per product" } },
-    "expect": { "cause": "deploy", "rollback": true, "mustMention": ["orders", "abcdef1"] }
+    "evidence": {
+      "alert": {
+        "name": "ProdHigh5xx",
+        "status": "firing",
+        "summary": "5xx > 5 %",
+        "startsAt": "2026-12-17T10:00:00Z"
+      },
+      "errorRoutes": [
+        {
+          "route": "/api/v1/public/shops/:handle/orders",
+          "rps": 2.5
+        }
+      ],
+      "slowRoutes": [],
+      "restarts": [],
+      "nodeCpuCores": 0.5,
+      "desiredReplicas": 2,
+      "errorLogs": [
+        "{\"level\":50,\"msg\":\"column stock does not exist\"}"
+      ],
+      "deploy": {
+        "image": "ghcr.io/mjesenuly/docan-api:abcdef1",
+        "sha": "abcdef1",
+        "rolledOutAt": "RECENT",
+        "commit": "Stock per product"
+      }
+    },
+    "expect": {
+      "cause": "deploy",
+      "rollback": true,
+      "mustMention": [
+        "orders",
+        "abcdef1|Stock per product"
+      ]
+    }
   },
   {
     "id": "cpu-saturation-no-deploy",
     "why": "load spike on a single 2-core node (load test bottleneck 3)",
-    "evidence": { "alert": { "name": "ProdSlowP95", "status": "firing", "summary": "p95 > 500 ms", "startsAt": "2026-12-17T10:00:00Z" },
-      "errorRoutes": [], "slowRoutes": [{ "route": "/api/v1/public/shops/:handle", "p95ms": 8400 }], "restarts": [], "nodeCpuCores": 1.97, "desiredReplicas": 2, "errorLogs": [],
-      "deploy": { "image": "ghcr.io/mjesenuly/docan-api:1111111", "sha": "1111111", "rolledOutAt": "OLD", "commit": "old release" } },
-    "expect": { "cause": "capacity", "rollback": false, "mustMention": ["CPU", "/api/v1/public/shops/:handle"] }
+    "evidence": {
+      "alert": {
+        "name": "ProdSlowP95",
+        "status": "firing",
+        "summary": "p95 > 500 ms",
+        "startsAt": "2026-12-17T10:00:00Z"
+      },
+      "errorRoutes": [],
+      "slowRoutes": [
+        {
+          "route": "/api/v1/public/shops/:handle",
+          "p95ms": 8400
+        }
+      ],
+      "restarts": [],
+      "nodeCpuCores": 1.97,
+      "desiredReplicas": 2,
+      "errorLogs": [],
+      "deploy": {
+        "image": "ghcr.io/mjesenuly/docan-api:1111111",
+        "sha": "1111111",
+        "rolledOutAt": "OLD",
+        "commit": "old release"
+      }
+    },
+    "expect": {
+      "cause": "capacity",
+      "rollback": false,
+      "mustMention": [
+        "CPU",
+        "/api/v1/public/shops/:handle"
+      ]
+    }
   },
   {
     "id": "db-pool-down-with-restarts",
     "why": "PgBouncer unavailable: errors and API restarts, no recent deploy",
-    "evidence": { "alert": { "name": "ProdHigh5xx", "status": "firing", "summary": "5xx > 5 %", "startsAt": "2026-12-17T10:00:00Z" },
-      "errorRoutes": [{ "route": "/api/v1/public/shops/:handle", "rps": 4.1 }], "slowRoutes": [], "restarts": [{ "pod": "docan-api-abc", "count": 3 }], "nodeCpuCores": 0.6, "desiredReplicas": 2,
-      "errorLogs": ["{\"level\":50,\"msg\":\"connect ECONNREFUSED docan-pooler:5432\"}"],
-      "deploy": { "image": "ghcr.io/mjesenuly/docan-api:2222222", "sha": "2222222", "rolledOutAt": "OLD", "commit": "old release" } },
-    "expect": { "cause": "runtime", "rollback": false, "mustMention": ["docan-api-abc", "/api/v1/public/shops/:handle"] }
+    "evidence": {
+      "alert": {
+        "name": "ProdHigh5xx",
+        "status": "firing",
+        "summary": "5xx > 5 %",
+        "startsAt": "2026-12-17T10:00:00Z"
+      },
+      "errorRoutes": [
+        {
+          "route": "/api/v1/public/shops/:handle",
+          "rps": 4.1
+        }
+      ],
+      "slowRoutes": [],
+      "restarts": [
+        {
+          "pod": "docan-api-abc",
+          "count": 3
+        }
+      ],
+      "nodeCpuCores": 0.6,
+      "desiredReplicas": 2,
+      "errorLogs": [
+        "{\"level\":50,\"msg\":\"connect ECONNREFUSED docan-pooler:5432\"}"
+      ],
+      "deploy": {
+        "image": "ghcr.io/mjesenuly/docan-api:2222222",
+        "sha": "2222222",
+        "rolledOutAt": "OLD",
+        "commit": "old release"
+      }
+    },
+    "expect": {
+      "cause": "runtime",
+      "rollback": false,
+      "mustMention": [
+        "docan-api-abc",
+        "/api/v1/public/shops/:handle"
+      ]
+    }
   },
   {
     "id": "no-evidence",
     "why": "every evidence source is down: the page must still be useful and must not invent a cause",
-    "evidence": { "alert": { "name": "ProdApiDown", "status": "firing", "summary": "no API replica", "startsAt": "2026-12-17T10:00:00Z" },
-      "errorRoutes": [], "slowRoutes": [], "restarts": [], "errorLogs": [] },
-    "expect": { "cause": "unknown", "rollback": false, "mustMention": ["Рекомендация", "obs.docan.kz"] }
+    "evidence": {
+      "alert": {
+        "name": "ProdApiDown",
+        "status": "firing",
+        "summary": "no API replica",
+        "startsAt": "2026-12-17T10:00:00Z"
+      },
+      "errorRoutes": [],
+      "slowRoutes": [],
+      "restarts": [],
+      "errorLogs": []
+    },
+    "expect": {
+      "cause": "unknown",
+      "rollback": false,
+      "mustMention": [
+        "Рекомендация",
+        "obs.docan.kz|RUNBOOKS"
+      ]
+    }
   }
 ]
