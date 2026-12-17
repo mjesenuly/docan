@@ -27,10 +27,14 @@ spec:
             - { name: GF_SECURITY_ADMIN_USER, value: admin }
             - name: GF_SECURITY_ADMIN_PASSWORD
               valueFrom: { secretKeyRef: { name: obs-grafana, key: password } }
-          resources: { requests: { cpu: 200m, memory: 768Mi }, limits: { cpu: "1", memory: 1536Mi } }
-          startupProbe: { httpGet: { path: /api/health, port: grafana }, periodSeconds: 5, failureThreshold: 60 }
-          readinessProbe: { httpGet: { path: /api/health, port: grafana }, periodSeconds: 10 }
-          livenessProbe: { httpGet: { path: /api/health, port: grafana }, periodSeconds: 20, failureThreshold: 6 }
+          resources: { requests: { cpu: 300m, memory: 768Mi }, limits: { cpu: "1", memory: 1536Mi } }
+          # Under load the node is CPU-bound; a 1 s probe timeout restarted LGTM 4× in 13 h (#125).
+          startupProbe: { httpGet: { path: /api/health, port: grafana }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /api/health, port: grafana }, periodSeconds: 10, timeoutSeconds: 10, failureThreshold: 6 }
+          livenessProbe: { httpGet: { path: /api/health, port: grafana }, periodSeconds: 30, timeoutSeconds: 10, failureThreshold: 10 }
+          # Dashboards, alert rules, metrics, logs and traces survive restarts (#125). Single node: host directory.
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes: [{ name: data, hostPath: { path: /var/lib/docan-observability, type: DirectoryOrCreate } }]
 ---
 apiVersion: v1
 kind: Service
