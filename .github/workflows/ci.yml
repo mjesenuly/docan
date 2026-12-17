@@ -47,6 +47,53 @@ jobs:
       - name: Agent graph journal tests
         run: python3 -m unittest discover -s agents/graph
 
+
+  e2e:
+    # Headless Chromium against the real API + built web (external APIs mocked). Phone viewport.
+    runs-on: ubuntu-24.04   # Playwright 1.57 has no Chromium build for ubuntu 26.04 yet
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:16-alpine
+        env: { POSTGRES_USER: docan, POSTGRES_PASSWORD: docan, POSTGRES_DB: docan_e2e }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U docan" --health-interval 5s --health-retries 10
+      redis:
+        image: mirror.gcr.io/library/redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://docan:docan@localhost:5432/docan_e2e
+      REDIS_URL: redis://localhost:6379
+      SESSION_SECRET: e2e-only-secret-not-used-anywhere-else
+      EXTERNAL_MODE: mock
+      NODE_ENV: development
+      PUBLIC_WEB_URL: http://localhost:4173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: Migrate, start API and web preview
+        run: |
+          (cd apps/api && npm run migrate)
+          (cd apps/api && nohup node dist/server.js > /tmp/api.log 2>&1 &)
+          (cd apps/web && nohup npx vite preview --port 4173 --strictPort > /tmp/web.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf localhost:8080/healthz >/dev/null && curl -sf localhost:4173/ >/dev/null && break; sleep 1; done
+      - name: Playwright (Chromium)
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: Upload screenshots, traces, report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: e2e-evidence, path: "e2e/test-results\ne2e/report", retention-days: 14 }
+      - name: Logs on failure
+        if: failure()
+        run: tail -n 50 /tmp/api.log /tmp/web.log
   security:
     runs-on: ubuntu-latest
     permissions: { contents: read }

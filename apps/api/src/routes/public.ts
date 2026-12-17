@@ -31,7 +31,8 @@ export async function publicRoutes(app: FastifyInstance, deps: Deps) {
 
   app.get<{ Params: { handle: string } }>('/public/shops/:handle', async (req, reply) => {
     const { value, hit } = await cached(deps.redis, shopKey(req.params.handle.toLowerCase()), 60, () => loadShop(deps, req.params.handle.toLowerCase()));
-    reply.header('x-cache', hit ? 'HIT' : 'MISS').header('cache-control', 'public, max-age=30');
+    // no-cache: the browser revalidates every time, so stock and prices are never stale (#123). Redis still serves the hot read.
+    reply.header('x-cache', hit ? 'HIT' : 'MISS').header('cache-control', 'public, no-cache');
     if (!value) return reply.code(404).send({ error: 'not_found' });
     return value;
   });
