@@ -32,3 +32,7 @@ Graders: [`apps/api/src/lib/ai-evals.ts`](../../apps/api/src/lib/ai-evals.ts). E
 
 ## Not covered yet
 Voice transcription quality (needs a recorded, consented audio set); the no-evidence hallucination is the open model issue.
+
+## Seen in production (17 Dec, 22:00)
+A real `ProdSlowP95` fired and resolved within ~5 min, most likely one slow request (Stripe checkout) at near-zero traffic while the demo was recorded. The AI diagnosis was weak: the evidence is collected at notify time, so it saw p95 = 9 ms and no route, and on the **resolved** message it still advised `helm rollback` for a release that changed only agent code. Fixed now: the alert needs ≥ 0.5 req/s (`infra/observability/apply.sh`). Known, not fixed before the defense (would need a production release the night before): no recommendation on resolved alerts, and rollback advice only when the last release changed application code.
+
