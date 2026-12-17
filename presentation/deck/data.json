@@ -1,5 +1,5 @@
 {
-  "team": "Команда Docan",
+  "team": "Team Docan",
   "interviews": "15",
   "pain": "111",
   "pricing_clicks": "15",
@@ -10,7 +10,7 @@
   "cycles": "21",
   "skills_gh": "13",
   "skills_own": "3",
-  "fix2": "25K: p95 10,4 → 8,5 с, ошибки 7,9 → 5,7 %, LCP 10 → 2,3 с. Дальше упираемся в 2 ядра одного сервера.",
+  "fix2": "25K: p95 10.4 → 8.5 s, errors 7.9 → 5.7 %, LCP 10 → 2.3 s. Beyond that we hit the 2 cores of one server.",
   "load": [
     {
       "users": "1 000",

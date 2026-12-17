@@ -53,144 +53,144 @@ def slide(body, cls="", part=""):
 S = []
 S.append(slide(f"""
 <img class="logo" src="logo-light.png" alt="docan" style="height:72px"/>
-<h1 style="margin-top:140px;max-width:1500px">Витрина по ссылке в био.<br/>Заказ — сразу в Telegram.</h1>
+<h1 style="margin-top:140px;max-width:1500px">A storefront in your bio link.<br/>Orders land straight in Telegram.</h1>
 <p class="muted" style="margin-top:48px;font-size:34px">docan.kz · Track B #19 (Linktree / Stan Store), Kazakhstan edition · AI-native production engineering</p>
 <p class="muted" style="margin-top:16px;font-size:28px">{D['team']}</p>""", "dark"))
 
 S.append(slide(f"""
-<h2>Откуда идея и почему мы её сменили</h2>
+<h2>Where the idea came from — and why we pivoted</h2>
 <div class="grid2">
- <div class="card"><h3>Было: голосовые созвоны → GitHub Issues</h3>
-  <ul><li>3 из 3 «kill-критериев» не прошли</li><li>0 интервью, бесплатный конкурент (Groupthink)</li><li>живой звук двух людей — недели работы</li></ul>
-  <p class="muted" style="margin-top:16px">Решение задокументировано: docs/product/pivot.md, issue #18</p></div>
- <div class="card"><h3>Стало: Docan для Instagram-продавцов KZ</h3>
-  <ul><li>«Сколько стоит?» в директе вместо заказа</li><li>заказы теряются в переписке</li><li>оплату Kaspi сверяют вручную</li></ul>
-  <p class="muted" style="margin-top:16px">Покупатель → docan.kz/shop → «Заказать» → продавцу карточка в Telegram с «Принять / Отклонить»</p></div>
+ <div class="card"><h3>Before: voice calls → GitHub Issues</h3>
+  <ul><li>3 of 3 kill criteria failed</li><li>0 interviews; a free competitor (Groupthink)</li><li>live two-person audio = weeks of work</li></ul>
+  <p class="muted" style="margin-top:16px">Decision recorded: docs/product/pivot.md, issue #18</p></div>
+ <div class="card"><h3>Now: Docan for Instagram sellers in Kazakhstan</h3>
+  <ul><li>“How much?” in DMs instead of an order</li><li>orders get lost in chats</li><li>Kaspi payments checked by hand</li></ul>
+  <p class="muted" style="margin-top:16px">Buyer → docan.kz/shop → “Order” → seller gets a Telegram card with Accept / Decline</p></div>
 </div>
-<h3 style="margin-top:44px">Как валидировали</h3>
-<div class="flow" style="font-size:21px"><b>gstack office-hours</b><i>→</i><b>CEO · design · eng review</b><i>→</i><b class="h">ИИ: 111 жалоб</b><i>→</i><b>Mom Test: 15</b><i>→</i><b class="h">fake door</b><i>→</i><b>метрики прода</b></div>""", part="1 · Продукт"))
+<h3 style="margin-top:44px">How we validated</h3>
+<div class="flow" style="font-size:21px"><b>gstack office-hours</b><i>→</i><b>CEO · design · eng review</b><i>→</i><b class="h">AI: 111 complaints</b><i>→</i><b>Mom Test: 15 interviews</b><i>→</i><b class="h">fake door</b><i>→</i><b>prod metrics</b></div>""", part="1 · Product"))
 
 S.append(slide(f"""
-<h2>Как проверяли спрос — честные цифры</h2>
+<h2>Demand check — honest numbers</h2>
 <div class="grid3">
- <div class="card kpi"><div class="big">{D['interviews']}</div><span>интервью с продавцами по Mom Test</span></div>
- <div class="card kpi"><div class="big">{D['pain']}</div><span>жалоб на Linktree / Taplink / Hipolink разобрано</span></div>
- <div class="card kpi"><div class="big">{D['pricing_clicks']}</div><span>кликов «Забронировать» на тарифы (fake door)</span></div>
+ <div class="card kpi"><div class="big">{D['interviews']}</div><span>seller interviews (Mom Test)</span></div>
+ <div class="card kpi"><div class="big">{D['pain']}</div><span>complaints about Linktree / Taplink / Hipolink analysed</span></div>
+ <div class="card kpi"><div class="big">{D['pricing_clicks']}</div><span>“Reserve” clicks on pricing plans (fake door)</span></div>
 </div>
 <div class="grid2" style="margin-top:36px">
- <div><h3>Что сказали продавцы</h3><p style="font-size:25px">10 из 15: заказы и оплаты живут в переписке и памяти — забывают, путают, пропускают чек. 5 из 15: двойные продажи из-за ручного учёта. Kaspi — у всех.</p>
- <p style="font-size:25px;margin-top:10px"><b>Опровергнуто:</b> 6 из 15 уже пробовали сайт/бот/форму — покупатели вернулись в директ.</p></div>
- <div><h3>Что сделали в тот же день</h3><p style="font-size:25px">Наличие товара (#110) · ссылка на товар для ответа в директе (#111) · «Оплачено (Kaspi)» (#96).</p>
- <p class="muted" style="font-size:22px;margin-top:10px">Kill-критерии: боль ✅ (5 из 15), обязательство ❌ пока 1 новая витрина из 3 нужных. Прод: {D['shops']} витрин · {D['orders']} заказов · {D['buyers']} покупателей.</p></div>
-</div>""", part="1 · Продукт"))
+ <div><h3>What sellers told us</h3><p style="font-size:25px">10 of 15: orders and payments live in chats and memory — forgotten, mixed up, receipts missed. 5 of 15: double sales from manual stock. Everyone uses Kaspi.</p>
+ <p style="font-size:25px;margin-top:10px"><b>Invalidated:</b> 6 of 15 already tried a site/bot/form — buyers went back to DMs.</p></div>
+ <div><h3>Shipped the same day</h3><p style="font-size:25px">Stock per product (#110) · product link to paste in DMs (#111) · “Paid (Kaspi)” button (#96).</p>
+ <p class="muted" style="font-size:22px;margin-top:10px">Kill criteria: pain ✅ (5 of 15), commitment ❌ — 1 new shop of the 3 required so far. Prod: {D['shops']} shops · {D['orders']} orders · {D['buyers']} buyers.</p></div>
+</div>""", part="1 · Product"))
 
 S.append(slide(f"""
-<h2>Быстрые итерации и экономика</h2>
+<h2>Fast iteration and unit economics</h2>
 <div class="grid2">
- <div><h3>{D['cycles']} циклов «отзыв → выкладка» &lt; 24 ч</h3>
- <ul style="font-size:25px"><li>интервью: платье продали дважды → наличие товара (8 мин)</li><li>оплатили отклонённый заказ → оплата только после «Принять» (TDD)</li><li>окно оплаты не закрылось после Kaspi → сессия Stripe закрывается</li><li>E2E в Chromium нашёл устаревшее наличие → исправлено за 7 мин</li><li>учения: ИИ-дежурный винил релиз → видит ручное выключение</li></ul>
- <p class="muted">Всё в CHANGELOG.md, у каждого — задача, падающий тест, PR</p></div>
- <div class="card"><h3>Юнит-экономика (₸ / мес на активного продавца)</h3>
- <table><tr><th>Продавцов</th><th>Затраты</th><th>ARPU</th><th>Маржа</th></tr>
+ <div><h3>{D['cycles']} feedback → prod cycles, all feedback → production cycles, each &lt; 24 hlt; 24 h</h3>
+ <ul style="font-size:25px"><li>interview: a dress sold twice → stock per product (8 min)</li><li>a declined order got paid → pay only after Accept (TDD)</li><li>payment window stayed open after Kaspi → Stripe session expires</li><li>Chromium E2E found stale stock → fixed in 7 min</li><li>drill: AI on-call blamed a release → now detects a manual scale-down</li></ul>
+ <p class="muted">All in CHANGELOG.md: each has an issue, a failing test and a PR</p></div>
+ <div class="card"><h3>Unit economics (₸ / month per active seller)</h3>
+ <table><tr><th>Sellers</th><th>Cost</th><th>ARPU</th><th>Margin</th></tr>
  <tr><td>1 000</td><td>33</td><td>299</td><td>89 %</td></tr><tr><td>10 000</td><td>16</td><td>299</td><td>95 %</td></tr><tr><td>100 000</td><td>10</td><td>299</td><td>97 %</td></tr></table>
- <p class="muted" style="font-size:22px;margin-top:14px">Сервер — фактический счёт; конверсия 8 % и цены ИИ — допущения. Окупаемость CAC 1–4 мес.</p></div>
-</div>""", part="1 · Продукт"))
+ <p class="muted" style="font-size:22px;margin-top:14px">Server cost is the real invoice; 8 % conversion and AI prices are assumptions. CAC payback 1–4 months.</p></div>
+</div>""", part="1 · Product"))
 
 S.append(slide("""
-<h2>Архитектура</h2>
+<h2>Application architecture</h2>
 <svg viewBox="0 0 1680 640" width="1680" height="640">
  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1b1f3b"/></marker></defs>
  <g font-size="24" font-weight="600" fill="#1b1f3b">
- <rect x="0" y="250" width="230" height="110" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="115" y="300" text-anchor="middle">Покупатель /</text><text x="115" y="332" text-anchor="middle">продавец</text>
+ <rect x="0" y="250" width="230" height="110" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="115" y="300" text-anchor="middle">Buyer /</text><text x="115" y="332" text-anchor="middle">seller</text>
  <rect x="320" y="250" width="250" height="110" rx="20" fill="#f2b705"/><text x="445" y="298" text-anchor="middle">NGINX Ingress</text><text x="445" y="330" text-anchor="middle" font-weight="400">TLS 1.3 · rate limit</text>
  <rect x="670" y="120" width="250" height="100" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="795" y="165" text-anchor="middle">web (Vite)</text><text x="795" y="196" text-anchor="middle" font-weight="400">nginx, 10 KB JS</text>
  <rect x="670" y="390" width="250" height="100" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="795" y="435" text-anchor="middle">API (Fastify)</text><text x="795" y="466" text-anchor="middle" font-weight="400">OpenAPI 3.1</text>
  <rect x="1020" y="300" width="230" height="90" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="1135" y="352" text-anchor="middle">Redis · BullMQ</text>
  <rect x="1020" y="440" width="230" height="90" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="1135" y="480" text-anchor="middle">PgBouncer →</text><text x="1135" y="510" text-anchor="middle">Postgres (CNPG)</text>
  <rect x="1020" y="160" width="230" height="90" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="1135" y="212" text-anchor="middle">worker</text>
- <rect x="1360" y="60" width="300" height="250" rx="20" fill="#1b1f3b"/><text x="1510" y="110" text-anchor="middle" fill="#fff">Внешние API</text><text x="1510" y="160" text-anchor="middle" fill="#f2b705">Telegram Bot</text><text x="1510" y="205" text-anchor="middle" fill="#f2b705">Stripe (signed webhooks)</text><text x="1510" y="250" text-anchor="middle" fill="#f2b705">Gemini</text>
+ <rect x="1360" y="60" width="300" height="250" rx="20" fill="#1b1f3b"/><text x="1510" y="110" text-anchor="middle" fill="#fff">External APIs</text><text x="1510" y="160" text-anchor="middle" fill="#f2b705">Telegram Bot</text><text x="1510" y="205" text-anchor="middle" fill="#f2b705">Stripe (signed webhooks)</text><text x="1510" y="250" text-anchor="middle" fill="#f2b705">Gemini</text>
  <rect x="1360" y="410" width="300" height="120" rx="20" fill="#e6e8f7"/><text x="1510" y="460" text-anchor="middle">OTel collector →</text><text x="1510" y="492" text-anchor="middle">Grafana LGTM</text>
  </g>
  <g stroke="#1b1f3b" stroke-width="3" fill="none" marker-end="url(#a)">
  <path d="M230 305H315"/><path d="M570 290L665 180"/><path d="M570 320L665 430"/><path d="M920 440H1015"/><path d="M920 455L1015 480"/><path d="M1135 300V255"/><path d="M1250 205H1355"/><path d="M920 405H975V95H1355"/><path d="M1250 470H1355"/>
  </g>
 </svg>
-<p class="muted" style="font-size:24px">Каждый внешний вызов: таймаут + повторы с jitter + circuit breaker + запасной режим. Вебхуки проверяют подпись и дубли. Заказы идемпотентны, запросы ограничены seller_id (IDOR).</p>""", part="2 · Архитектура и ИИ-процесс"))
+<p class="muted" style="font-size:24px">Every external call: timeout + retries with jitter + circuit breaker + fallback. Webhooks verify signatures and duplicates. Orders are idempotent; queries are scoped by seller_id (IDOR).</p>""", part="2 · Architecture and AI process"))
 
 S.append(slide(f"""
-<h2>AI-native процесс: от телефона до прода</h2>
-<p style="font-size:24px;margin:-8px 0 22px"><b>Порядок:</b> Specs (PRD, OpenAPI) → Skills (13 + 3 своих) → Orchestrator Graph → QA-гейты → Mobile (Telegram /dev) + CI/CD → dev → Approve → prod</p>
-<div class="flow"><b class="h">Telegram: /dev или голос</b><i>→</i><b>Issue · phone-triggered</b><i>→</i><b>Intake: нужно ли?</b><i>→</i><b>PM: спека</b><i>→</i><b>План</b></div>
-<div class="flow" style="margin-top:18px"><i>→</i><b>Dev-агент в ветке</b><i>⇄ ≤3</i><b>QA: lint · types · тесты</b><i>+</i><b class="h">Red-team · Acceptance</b><i>→</i><b>PR + dev.docan.kz</b><i>→</i><b>Approve → прод</b></div>
+<h2>AI-native pipeline: from phone to production</h2>
+<p style="font-size:24px;margin:-8px 0 22px"><b>Order:</b> Specs (PRD, OpenAPI) → Skills (13 + 3 own) → Orchestrator Graph → QA gates → Mobile (Telegram /dev) + CI/CD → dev → Approve → prod</p>
+<div class="flow"><b class="h">Telegram: /dev or voice</b><i>→</i><b>Issue · phone-triggered</b><i>→</i><b>Intake: worth it?</b><i>→</i><b>PM: spec</b><i>→</i><b>Plan</b></div>
+<div class="flow" style="margin-top:18px"><i>→</i><b>Dev agent on a branch</b><i>⇄ ≤3</i><b>QA: lint · types · tests</b><i>+</i><b class="h">Red-team · Acceptance</b><i>→</i><b>PR + dev.docan.kz</b><i>→</i><b>Approve → prod</b></div>
 <div class="grid3" style="margin-top:56px">
- <div class="card"><h3>Спецификации</h3><p style="font-size:24px">PRD, архитектура, модель данных, OpenAPI — единый источник правды. CI падает, если код и контракт разошлись.</p></div>
- <div class="card"><h3>Скиллы</h3><p style="font-size:24px">{D['skills_gh']} с GitHub (TDD, verification, k6, gstack…) + {D['skills_own']} своих: bug→PR, contract change, incident triage.</p></div>
- <div class="card"><h3>Гарантии</h3><p style="font-size:24px">Тесты до кода (TDD), E2E в Chromium на каждый PR, журнал этапов и бюджет $3 на запуск. Gitleaks, Semgrep, Trivy, сложность ≤ 12.</p></div>
+ <div class="card"><h3>Specs</h3><p style="font-size:24px">PRD, architecture, data model, OpenAPI — one source of truth. CI fails if code and contract drift apart.</p></div>
+ <div class="card"><h3>Skills</h3><p style="font-size:24px">{D['skills_gh']} from GitHub (TDD, verification, k6, gstack…) + {D['skills_own']} of our own: bug→PR, contract change, incident triage.</p></div>
+ <div class="card"><h3>Guardrails</h3><p style="font-size:24px">Tests before code (TDD), Chromium E2E on every PR, stage journal and a $3 budget per run. Gitleaks, Semgrep, Trivy, complexity ≤ 12.</p></div>
 </div>
-<p style="font-size:22px;margin-top:28px"><b>Честно:</b> 7 реальных запусков с телефона (задача #140, Gemini free, $0). Конвейер прошёл все стадии до QA; один «ложный зелёный» (только миграция) пойман и закрыт → добавили acceptance-проверку. Последний запуск: 3 попытки, тесты не прошли → эскалация человеку. До dev фича с телефона пока не дошла.</p>""", part="2 · Архитектура и ИИ-процесс"))
+<p style="font-size:22px;margin-top:28px"><b>Honestly:</b> 7 real runs from a phone (issue #140, Gemini free tier, $0). The pipeline reached every stage up to QA; one false green (only a migration) was caught and closed → we added an acceptance gate. Last run: 3 attempts, tests failed → escalated to a human. No phone-originated feature has reached dev yet.</p>""", part="2 · Architecture and AI process"))
 
 S.append(slide(f"""
-<h2>Демо: одна главная фича</h2>
+<h2>Demo: the one key feature</h2>
 <div class="grid2" style="align-items:center">
- <div><ol style="padding-left:40px"><li>Покупатель открывает <b>docan.kz/shop</b> с телефона</li><li>«Заказать» → имя, телефон → заказ №N</li><li>Продавцу в Telegram: карточка с «Принять / Отклонить»</li><li>«Принять» → у покупателя статус и кнопка оплаты</li><li>Покупатель платит через Kaspi → продавец жмёт «Оплачено (Kaspi)»</li><li>У покупателя сам обновляется статус: «Заказ оплачен»</li></ol></div>
- <div class="card" style="text-align:center"><span class="tag">живое демо</span><p style="margin-top:28px" class="muted">Запасной план: запись экрана demo.mp4</p></div>
-</div>""", "dark", part="3 · Демо"))
+ <div><ol style="padding-left:40px"><li>Buyer opens <b>docan.kz/shop</b> on a phone</li><li>“Order” → name, phone → order #N</li><li>Seller gets a Telegram card with Accept / Decline</li><li>Accept → buyer sees the status and a pay button</li><li>Buyer pays via Kaspi → seller taps “Paid (Kaspi)”</li><li>Buyer’s page updates by itself: “Order paid”</li></ol></div>
+ <div class="card" style="text-align:center"><span class="tag">live demo</span><p style="margin-top:28px" class="muted">Backup: screen recording demo.mp4</p></div>
+</div>""", "dark", part="3 · Demo"))
 
 S.append(slide("""
-<h2>Инфраструктура</h2>
+<h2>Production infrastructure</h2>
 <div style="display:grid;grid-template-columns:1080px 1fr;gap:40px;align-items:start">
 <svg viewBox="0 0 1080 700" width="1080" height="700">
  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1b1f3b"/></marker></defs>
  <g font-size="21" font-weight="600" fill="#1b1f3b">
- <rect x="0" y="20" width="200" height="84" rx="18" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="100" y="56" text-anchor="middle">Покупатели,</text><text x="100" y="84" text-anchor="middle">продавцы</text>
+ <rect x="0" y="20" width="200" height="84" rx="18" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="100" y="56" text-anchor="middle">Buyers,</text><text x="100" y="84" text-anchor="middle">sellers</text>
  <rect x="0" y="150" width="200" height="96" rx="18" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="100" y="186" text-anchor="middle">DNS PS.kz</text><text x="100" y="214" text-anchor="middle" font-weight="400" font-size="18">docan.kz · app · api</text><text x="100" y="236" text-anchor="middle" font-weight="400" font-size="18">dev · obs</text>
  <rect x="0" y="330" width="200" height="160" rx="18" fill="#1b1f3b"/><text x="100" y="368" text-anchor="middle" fill="#fff">GitHub Actions</text><text x="100" y="400" text-anchor="middle" fill="#f2b705" font-weight="400" font-size="18">CI · gitleaks · semgrep</text><text x="100" y="426" text-anchor="middle" fill="#f2b705" font-weight="400" font-size="18">GHCR + Trivy</text><text x="100" y="452" text-anchor="middle" fill="#f2b705" font-weight="400" font-size="18">helm → dev → Approve</text><text x="100" y="476" text-anchor="middle" fill="#f2b705" font-weight="400" font-size="18">→ prod</text>
- <rect x="0" y="560" width="200" height="90" rx="18" fill="#e6e8f7"/><text x="100" y="598" text-anchor="middle">Telegram</text><text x="100" y="626" text-anchor="middle" font-weight="400" font-size="18">алерты + ИИ-дежурный</text>
+ <rect x="0" y="560" width="200" height="90" rx="18" fill="#e6e8f7"/><text x="100" y="598" text-anchor="middle">Telegram</text><text x="100" y="626" text-anchor="middle" font-weight="400" font-size="18">alerts + AI on-call</text>
  <rect x="260" y="0" width="815" height="695" rx="26" fill="none" stroke="#1b1f3b" stroke-width="3" stroke-dasharray="10 8"/>
- <text x="290" y="40" font-size="22">VPS PS.kz, Алматы · 2 vCPU / 8 GB · k3s</text>
+ <text x="290" y="40" font-size="22">VPS PS.kz, Almaty · 2 vCPU / 8 GB · k3s</text>
  <rect x="290" y="62" width="755" height="70" rx="18" fill="#f2b705"/><text x="667" y="94" text-anchor="middle">NGINX Ingress + cert-manager</text><text x="667" y="120" text-anchor="middle" font-weight="400" font-size="18">Let’s Encrypt · TLS 1.2/1.3 · HSTS · rate limit · SSL Labs A+</text>
  <rect x="290" y="170" width="440" height="330" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="510" y="204" text-anchor="middle">namespace docan-prod</text>
  <g font-size="19" font-weight="500">
  <rect x="312" y="222" width="190" height="62" rx="12" fill="#f3f4f9"/><text x="407" y="250" text-anchor="middle">web (nginx)</text><text x="407" y="274" text-anchor="middle" font-size="16">HPA · PDB</text>
- <rect x="518" y="222" width="190" height="62" rx="12" fill="#f3f4f9"/><text x="613" y="250" text-anchor="middle">API ×2–4</text><text x="613" y="274" text-anchor="middle" font-size="16">HPA · PDB · пробы</text>
+ <rect x="518" y="222" width="190" height="62" rx="12" fill="#f3f4f9"/><text x="613" y="250" text-anchor="middle">API ×2–4</text><text x="613" y="274" text-anchor="middle" font-size="16">HPA · PDB · probes</text>
  <rect x="312" y="300" width="190" height="62" rx="12" fill="#f3f4f9"/><text x="407" y="337" text-anchor="middle">worker (BullMQ)</text>
  <rect x="518" y="300" width="190" height="62" rx="12" fill="#f3f4f9"/><text x="613" y="337" text-anchor="middle">Redis</text>
- <rect x="312" y="378" width="396" height="62" rx="12" fill="#f3f4f9"/><text x="510" y="406" text-anchor="middle">PgBouncer → Postgres 17 (CloudNativePG)</text><text x="510" y="430" text-anchor="middle" font-size="16">бэкап каждую ночь · восстановление 4,4 с</text>
- <text x="510" y="478" text-anchor="middle" font-size="16">non-root · read-only FS · секреты в Secret</text>
+ <rect x="312" y="378" width="396" height="62" rx="12" fill="#f3f4f9"/><text x="510" y="406" text-anchor="middle">PgBouncer → Postgres 17 (CloudNativePG)</text><text x="510" y="430" text-anchor="middle" font-size="16">nightly backup · restore in 4.4 s</text>
+ <text x="510" y="478" text-anchor="middle" font-size="16">non-root · read-only FS · secrets in a Secret</text>
  </g>
- <rect x="760" y="170" width="285" height="150" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="902" y="204" text-anchor="middle">namespace docan-dev</text><text x="902" y="236" text-anchor="middle" font-weight="400" font-size="18">та же схема, 1 реплика</text><text x="902" y="262" text-anchor="middle" font-weight="400" font-size="18">dev.docan.kz</text><text x="902" y="288" text-anchor="middle" font-weight="400" font-size="18">цель нагрузочных тестов</text>
- <rect x="760" y="350" width="285" height="150" rx="20" fill="#e6e8f7"/><text x="902" y="384" text-anchor="middle">observability</text><text x="902" y="416" text-anchor="middle" font-weight="400" font-size="18">OTel collector →</text><text x="902" y="442" text-anchor="middle" font-weight="400" font-size="18">Grafana LGTM (obs.)</text><text x="902" y="468" text-anchor="middle" font-weight="400" font-size="18">RED / USE · алерты</text>
- <rect x="290" y="540" width="755" height="120" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="667" y="576" text-anchor="middle">Внешние API через resilience-слой</text><text x="667" y="608" text-anchor="middle" font-weight="400" font-size="18">Telegram Bot · Stripe (подписанные вебхуки) · Gemini</text><text x="667" y="636" text-anchor="middle" font-weight="400" font-size="18">таймаут · повторы с jitter · circuit breaker · запасной режим</text>
+ <rect x="760" y="170" width="285" height="150" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="902" y="204" text-anchor="middle">namespace docan-dev</text><text x="902" y="236" text-anchor="middle" font-weight="400" font-size="18">same layout, 1 replica</text><text x="902" y="262" text-anchor="middle" font-weight="400" font-size="18">dev.docan.kz</text><text x="902" y="288" text-anchor="middle" font-weight="400" font-size="18">load-test target</text>
+ <rect x="760" y="350" width="285" height="150" rx="20" fill="#e6e8f7"/><text x="902" y="384" text-anchor="middle">observability</text><text x="902" y="416" text-anchor="middle" font-weight="400" font-size="18">OTel collector →</text><text x="902" y="442" text-anchor="middle" font-weight="400" font-size="18">Grafana LGTM (obs.)</text><text x="902" y="468" text-anchor="middle" font-weight="400" font-size="18">RED / USE · alerts</text>
+ <rect x="290" y="540" width="755" height="120" rx="20" fill="#fff" stroke="#1b1f3b" stroke-width="3"/><text x="667" y="576" text-anchor="middle">External APIs via the resilience layer</text><text x="667" y="608" text-anchor="middle" font-weight="400" font-size="18">Telegram Bot · Stripe (signed webhooks) · Gemini</text><text x="667" y="636" text-anchor="middle" font-weight="400" font-size="18">timeout · retries with jitter · circuit breaker · fallback</text>
  </g>
  <g stroke="#1b1f3b" stroke-width="3" fill="none" marker-end="url(#b)">
  <path d="M100 104V145"/><path d="M200 70H285"/><path d="M200 410H285"/><path d="M510 132V165"/><path d="M902 132V165"/><path d="M730 420H755"/><path d="M510 500V535"/><path d="M902 500V520H240V605H205"/>
  </g>
 </svg>
-<div class="card"><h3>Выкладка</h3><p style="font-size:23px">merge → build → scan → <b>dev</b> (helm --atomic, авто-откат) → smoke → <b>Approve человеком</b> → prod</p>
- <h3 style="margin-top:20px">Game Day на проде</h3><p style="font-size:22px">Убили под — 0 ошибок, замена за 4 с. Выключили API — алерт в Telegram за <b>96 с</b> с диагнозом ИИ, восстановление 7 с.</p>
- <p style="font-size:20px;margin-top:10px" class="muted">Нашли и исправили: бэкапы не создавались; Grafana теряла правила; ИИ ошибался в причине.</p></div>
-</div>""", part="4 · Инфраструктура и нагрузка"))
+<div class="card"><h3>Delivery</h3><p style="font-size:23px">merge → build → scan → <b>dev</b> (helm --atomic, auto-rollback) → smoke → <b>human Approve</b> → prod</p>
+ <h3 style="margin-top:20px">Game Day in production</h3><p style="font-size:22px">Killed a pod — 0 errors, replaced in 4 s. Took the API down — Telegram alert in <b>96 s</b> with an AI diagnosis, recovery in 7 s.</p>
+ <p style="font-size:20px;margin-top:10px" class="muted">Found and fixed: backups were not created; Grafana lost its alert rules; the AI blamed the wrong cause.</p></div>
+</div>""", part="4 · Infrastructure and load"))
 
 rows = "".join(
     f"<tr class='{'bad' if r['err'] >= 5 else 'ok'}'><td>{r['users']}</td><td>{r['rps']}</td><td>{r['p50']}</td><td>{r['p95']}</td><td>{r['lcp']}</td><td>{r['err']:.1f} %</td><td>{r['cpu']}</td></tr>"
     for r in D["load"])
 S.append(slide(f"""
-<h2>Нагрузка 1K → 100K пользователей</h2>
+<h2>Load test: 1K → 100K users</h2>
 <div class="grid2" style="grid-template-columns:1.25fr 1fr">
- <table><tr><th>Пользователей</th><th>RPS</th><th>p50 мс</th><th>p95 мс</th><th>LCP p95</th><th>Ошибки</th><th>CPU узла</th></tr>{rows}</table>
- <div><h3>Узкие места → исправления</h3>
- <p style="font-size:24px"><b>1.</b> Пул соединений к БД и запись клика в каждом запросе → клики в Redis пачками, пулы 5→15/20. <b>10K: p95 3,4 с → 0,28 с.</b></p>
- <p style="font-size:24px;margin-top:14px"><b>2.</b> bcrypt на чистом JS блокировал event loop → нативный scrypt. {D['fix2']}</p>
- <p style="font-size:24px;margin-top:14px"><b>Предел:</b> один узел на 2 ядра. Дальше — горизонтально: больше узлов (см. юнит-экономику).</p></div>
+ <table><tr><th>Users</th><th>RPS</th><th>p50 ms</th><th>p95 ms</th><th>LCP p95</th><th>Errors</th><th>Node CPU</th></tr>{rows}</table>
+ <div><h3>Bottlenecks → fixes</h3>
+ <p style="font-size:24px"><b>1.</b> DB pool and a click write on every request → clicks batched in Redis, pools 5→15/20. <b>10K: p95 3.4 s → 0.28 s.</b></p>
+ <p style="font-size:24px;margin-top:14px"><b>2.</b> Pure-JS bcrypt blocked the event loop → native scrypt. {D['fix2']}</p>
+ <p style="font-size:24px;margin-top:14px"><b>Limit:</b> one 2-core node. Next step is horizontal: more nodes (see unit economics).</p></div>
 </div>
-<p class="muted" style="font-size:20px;margin-top:20px">k6 (протокол, ramping-arrival-rate по закону Литтла, персоны 60/25/10/5) + headless Chromium в каждом уровне. Генератор — GitHub Actions; цель — dev.docan.kz.</p>""", part="4 · Инфраструктура и нагрузка"))
+<p class="muted" style="font-size:20px;margin-top:20px">k6 (protocol level, ramping-arrival-rate sized by Little’s law, personas 60/25/10/5) + headless Chromium at every tier. Generator: GitHub Actions; target: dev.docan.kz.</p>""", part="4 · Infrastructure and load"))
 
 S.append(slide(f"""
 <img class="logo" src="logo-light.png" alt="docan"/>
-<h1 style="margin-top:120px">Спасибо!</h1>
+<h1 style="margin-top:120px">Thank you!</h1>
 <p style="margin-top:40px;font-size:34px">docan.kz · dev.docan.kz · obs.docan.kz</p>
 <p class="muted" style="font-size:30px">github.com/mjesenuly/docan · @webdocanbot</p>""", "dark"))
 
-html = f"<!doctype html><html lang=ru><head><meta charset=utf-8><style>{fonts()}{CSS}</style></head><body>{''.join(S)}</body></html>"
+html = f"<!doctype html><html lang=en><head><meta charset=utf-8><style>{fonts()}{CSS}</style></head><body>{''.join(S)}</body></html>"
 (HERE / "index.html").write_text(html)
 print("slides:", len(S))
