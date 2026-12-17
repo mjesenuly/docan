@@ -151,7 +151,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept or decline own new order (final) */
+        /** Move own order along new → accepted|declined, accepted → paid|cancelled (final) */
         post: operations["setOrderStatus"];
         delete?: never;
         options?: never;
@@ -429,10 +429,11 @@ export interface components {
             number: number;
         };
         /** @enum {string} */
-        OrderStatus: "new" | "accepted" | "declined" | "paid";
+        OrderStatus: "new" | "accepted" | "declined" | "paid" | "cancelled";
+        /** @description One-way, final transitions: new → accepted | declined; accepted → paid (seller confirms a Kaspi/cash payment) | cancelled. */
         OrderStatusUpdate: {
             /** @enum {string} */
-            status: "accepted" | "declined";
+            status: "accepted" | "declined" | "paid" | "cancelled";
         };
         OrderStatusResult: {
             id: string;
@@ -883,7 +884,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Order already decided (decisions are final) */
+            /** @description Transition not allowed from the current status (decisions are final) */
             409: {
                 headers: {
                     [name: string]: unknown;

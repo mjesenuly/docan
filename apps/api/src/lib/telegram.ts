@@ -8,8 +8,8 @@ export interface TelegramClient {
   answerCallback(callbackId: string, text: string): Promise<void>;
   setWebhook(url: string, secret: string): Promise<void>;
   configureProfile(): Promise<void>;
-  /** Replaces an order message with its final text and removes the buttons. */
-  closeOrderMessage(chatId: number, messageId: number, text: string): Promise<void>;
+  /** Replaces an order message's text; `buttons` are the next allowed actions (none = final). */
+  closeOrderMessage(chatId: number, messageId: number, text: string, buttons?: TelegramButton[]): Promise<void>;
   /** Downloads a voice message (Telegram file_id) as bytes. */
   downloadFile(fileId: string): Promise<Buffer>;
 }
@@ -52,8 +52,8 @@ export function createTelegram(cfg: Config): TelegramClient {
     async setWebhook(url, secret) {
       await call('setWebhook', { url, secret_token: secret, allowed_updates: ['message', 'callback_query'] });
     },
-    async closeOrderMessage(chatId, messageId, text) {
-      await call('editMessageText', { chat_id: chatId, message_id: messageId, text, reply_markup: { inline_keyboard: [] } });
+    async closeOrderMessage(chatId, messageId, text, buttons) {
+      await call('editMessageText', { chat_id: chatId, message_id: messageId, text, reply_markup: { inline_keyboard: buttons?.length ? [buttons] : [] } });
     },
     async downloadFile(fileId) {
       const f = await call('getFile', { file_id: fileId }) as { result?: { file_path?: string } };
@@ -74,16 +74,16 @@ export function createTelegram(cfg: Config): TelegramClient {
   };
 }
 
-export const mockTelegramOutbox: { chatId: number; text: string }[] = [];
+export const mockTelegramOutbox: { chatId: number; text: string; buttons?: TelegramButton[] }[] = [];
 const mockTelegram: TelegramClient = {
-  async sendMessage(chatId, text) {
-    mockTelegramOutbox.push({ chatId, text });
+  async sendMessage(chatId, text, buttons) {
+    mockTelegramOutbox.push({ chatId, text, buttons });
   },
   async answerCallback() {},
   async setWebhook() {},
   async configureProfile() {},
-  async closeOrderMessage(chatId, _messageId, text) {
-    mockTelegramOutbox.push({ chatId, text });
+  async closeOrderMessage(chatId, _messageId, text, buttons) {
+    mockTelegramOutbox.push({ chatId, text, buttons });
   },
   async downloadFile() { return Buffer.from('OggS-mock-voice'); },
 };

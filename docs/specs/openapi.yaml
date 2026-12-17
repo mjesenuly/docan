@@ -438,7 +438,7 @@
     "/me/orders/{id}/status": {
       "post": {
         "operationId": "setOrderStatus",
-        "summary": "Accept or decline own new order (final)",
+        "summary": "Move own order along new → accepted|declined, accepted → paid|cancelled (final)",
         "parameters": [
           {
             "name": "id",
@@ -473,7 +473,7 @@
             }
           },
           "409": {
-            "description": "Order already decided (decisions are final)",
+            "description": "Transition not allowed from the current status (decisions are final)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1399,7 +1399,8 @@
           "new",
           "accepted",
           "declined",
-          "paid"
+          "paid",
+          "cancelled"
         ]
       },
       "OrderStatusUpdate": {
@@ -1413,10 +1414,13 @@
             "type": "string",
             "enum": [
               "accepted",
-              "declined"
+              "declined",
+              "paid",
+              "cancelled"
             ]
           }
-        }
+        },
+        "description": "One-way, final transitions: new → accepted | declined; accepted → paid (seller confirms a Kaspi/cash payment) | cancelled."
       },
       "OrderStatusResult": {
         "type": "object",

@@ -12,6 +12,8 @@ export function orderView(status: string, justPaid: boolean): OrderView {
         : { title: 'Продавец принял заказ', hint: 'Можно оплатить картой сейчас или договориться об оплате с продавцом.', showPay: true, pollMs: 15_000 };
     case 'paid':
       return { title: 'Заказ оплачен', hint: 'Спасибо! Продавец получил уведомление об оплате и свяжется с вами по телефону, чтобы договориться о доставке.', showPay: false, pollMs: null };
+    case 'cancelled':
+      return { title: 'Заказ отменён', hint: 'Продавец отменил заказ. Если вы уже заплатили, продавец вернёт деньги. Посмотрите другие товары на витрине.', showPay: false, pollMs: null };
     case 'declined':
       return { title: 'Продавец отклонил заказ', hint: 'Возможно, товар закончился. Посмотрите другие товары на витрине.', showPay: false, pollMs: null };
     default:

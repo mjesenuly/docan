@@ -4,7 +4,7 @@ import { go } from '../router';
 import { shrinkPhoto, uploadPhoto } from '../photo';
 import { attachValidation, PHOTO_ERROR, rules, showServerFieldError } from '../validate';
 
-const STATUS: Record<string, string> = { new: 'Новый', accepted: 'Принят', declined: 'Отклонён', paid: 'Оплачен' };
+const STATUS: Record<string, string> = { new: 'Новый', accepted: 'Принят · ждёт оплаты', declined: 'Отклонён', paid: 'Оплачен', cancelled: 'Отменён' };
 
 export async function dashboard(root: HTMLElement) {
   const me = await api.GET('/me');
@@ -83,7 +83,8 @@ export async function dashboard(root: HTMLElement) {
             <div class="head"><span>#${o.number} · ${esc(o.productTitle)} × ${o.quantity}</span><span>${kzt(o.amountKzt)}</span></div>
             <div class="muted">${esc(o.buyerName)} · <a href="tel:${esc(o.buyerPhone)}">${esc(o.buyerPhone)}</a></div>
             <div class="acts"><span class="chip ${esc(o.status)}">${STATUS[o.status] ?? esc(o.status)}</span>
-              ${o.status === 'new' ? `<button class="btn sm" data-acc="${esc(o.id)}">Принять</button><button class="btn sm ghost" data-dec="${esc(o.id)}">Отклонить</button>` : ''}</div>
+              ${o.status === 'new' ? `<button class="btn sm" data-acc="${esc(o.id)}">Принять</button><button class="btn sm ghost" data-dec="${esc(o.id)}">Отклонить</button>` : ''}
+              ${o.status === 'accepted' ? `<button class="btn sm" data-paid="${esc(o.id)}">Оплачено (Kaspi)</button><button class="btn sm ghost" data-can="${esc(o.id)}">Отменить</button>` : ''}</div>
           </div>`).join('') || '<p class="empty">Заказов пока нет. Поставьте ссылку на витрину в шапку профиля Instagram.</p>'}
         </div>
       </section>
@@ -192,7 +193,12 @@ export async function dashboard(root: HTMLElement) {
     if (r.data) await api.PATCH('/me/products/{id}', { params: { path: { id } }, body: { description: r.data.text } });
     void dashboard(root);
   }));
-  const decide = (id: string, status: 'accepted' | 'declined') => api.POST('/me/orders/{id}/status', { params: { path: { id } }, body: { status } }).then(() => dashboard(root));
+  const decide = (id: string, status: 'accepted' | 'declined' | 'paid' | 'cancelled') => api.POST('/me/orders/{id}/status', { params: { path: { id } }, body: { status } }).then(() => dashboard(root));
   root.querySelectorAll<HTMLButtonElement>('[data-acc]').forEach((b) => b.addEventListener('click', () => void decide(b.dataset.acc!, 'accepted')));
   root.querySelectorAll<HTMLButtonElement>('[data-dec]').forEach((b) => b.addEventListener('click', () => void decide(b.dataset.dec!, 'declined')));
+  // #96: close an accepted order — paid outside Docan (Kaspi/cash) or cancelled. Both are final, so cancelling asks first.
+  root.querySelectorAll<HTMLButtonElement>('[data-paid]').forEach((b) => b.addEventListener('click', () => void decide(b.dataset.paid!, 'paid')));
+  root.querySelectorAll<HTMLButtonElement>('[data-can]').forEach((b) => b.addEventListener('click', () => {
+    if (confirm('Отменить заказ? Покупатель увидит, что заказ отменён, и не сможет его оплатить.')) void decide(b.dataset.can!, 'cancelled');
+  }));
 }

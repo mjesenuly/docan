@@ -122,7 +122,7 @@ small { color: var(--ink-2); }
 .chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--ground); }
 .chip.new { background: #fff4cc; color: var(--saffron-ink); }
 .chip.accepted, .chip.paid { background: #dff3ef; color: var(--teal); }
-.chip.declined { background: #fbe3e7; color: var(--pomegranate); }
+.chip.declined, .chip.cancelled { background: #fbe3e7; color: var(--pomegranate); }
 .order { padding: 14px 0; border-top: 1px solid var(--line); }
 .order:first-child { border-top: 0; }
 .order .head { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }

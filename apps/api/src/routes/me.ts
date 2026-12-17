@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { requireSeller } from '../lib/auth.js';
 import { shopKey } from '../lib/cache.js';
-import { decideOrder } from '../lib/orders.js';
+import { decideOrder, type SellerOrderStatus } from '../lib/orders.js';
 import { KASPI_LINK, NON_BLANK } from '../lib/validate.js';
 import type { Deps } from '../app.js';
 
@@ -83,8 +83,8 @@ export async function meRoutes(app: FastifyInstance, deps: Deps) {
       amountKzt: o.amount_kzt, status: o.status, productTitle: o.title, createdAt: o.created_at }));
   });
 
-  app.post<{ Params: { id: string }; Body: { status: 'accepted' | 'declined' } }>('/me/orders/:id/status', {
-    schema: { body: { type: 'object', required: ['status'], additionalProperties: false, properties: { status: { type: 'string', enum: ['accepted', 'declined'] } } } },
+  app.post<{ Params: { id: string }; Body: { status: SellerOrderStatus } }>('/me/orders/:id/status', {
+    schema: { body: { type: 'object', required: ['status'], additionalProperties: false, properties: { status: { type: 'string', enum: ['accepted', 'declined', 'paid', 'cancelled'] } } } },
   }, async (req, reply) => {
     const res = await decideOrder(db, req.sellerId!, req.params.id, req.body.status);
     if ('error' in res) return reply.code(res.error === 'not_found' ? 404 : 409).send({ error: res.error });
