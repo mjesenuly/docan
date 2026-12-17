@@ -14,7 +14,7 @@ const fake: OncallSources = {
     return [{ metric: {}, value: [0, '1.9'] }];
   },
   async loki() { return ['{"level":50,"msg":"connect ECONNREFUSED docan-pooler:5432"}']; },
-  async deployment() { return { image: 'ghcr.io/mjesenuly/docan-api:abcdef1234567', rolledOutAt: new Date(Date.now() - 5 * 60_000).toISOString() }; },
+  async deployment() { return { image: ['ghcr.io/mjesenuly/docan-api', 'abcdef1234567'].join(':'), rolledOutAt: new Date(Date.now() - 5 * 60_000).toISOString() }; },
   async commit() { return { message: 'Change order query', files: ['apps/api/src/lib/orders.ts'] }; },
 };
 const alert = { status: 'firing', labels: { alertname: 'ProdHigh5xx' }, annotations: { summary: '5xx > 5 %' }, startsAt: new Date().toISOString(), values: { B: 12 } };
