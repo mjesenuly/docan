@@ -40,7 +40,7 @@ jobs:
         run: |
           npm run gen:types
           git diff --exit-code -- apps/web/src/api-types.ts || (echo "::error::apps/web/src/api-types.ts is out of date. Run npm run gen:types" && exit 1)
-      - name: Unit, integration and API-vs-spec drift tests
+      - name: Unit, integration and API-vs-spec drift tests (includes AI evals on golden sets, test/evals.test.ts)
         run: npm test
       - name: Web build
         run: npm run build -w apps/web
