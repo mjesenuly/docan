@@ -1,0 +1,20 @@
+# Keep the coding agent's context small (free-tier input-token limit, run #140) and away from generated/binary files.
+node_modules/
+**/node_modules/
+package-lock.json
+**/package-lock.json
+**/dist/
+apps/web/src/api-types.ts
+presentation/
+docs/load-testing/*.png
+docs/infra/*.png
+docs/product/pre-pivot/
+docs/product/pain-mining.md
+docs/product/cusdev-log.md
+apps/web/public/
+agents/runs/
+*.png
+*.jpg
+*.webp
+*.woff2
+*.pdf

@@ -142,6 +142,7 @@ class Run:
         self.title, self.body = meta["title"], meta.get("body") or ""
         self.branch = f"phone/{issue}-" + re.sub(r"[^a-z0-9]+", "-", self.title.lower().encode("ascii", "ignore").decode())[:30].strip("-")
         self.spec = self.plan = self.qa_log = ""
+        self.plan_files = []
 
     def stage(self, cap_usd, fn):
         name = self.j.status(self.run)["stage"]
@@ -195,6 +196,7 @@ class Run:
                              f"<agents_md>\n{agents}\n</agents_md>\n<architecture>\n{arch}\n</architecture>\n<spec>\n{self.spec}\n</spec>", 1500)
         d = json_block(text)
         self.plan = d.get("plan", "")
+        self.plan_files = [f for f in d.get("files", []) if isinstance(f, str)]
         gh(f"/issues/{self.issue}/comments", {"body": f"## Plan (architect agent)\n\n**Verdict:** {d.get('verdict')}\n\n**Files:** {', '.join(d.get('files', []))}\n\n{self.plan}\n\n**Risks:** {d.get('risks', '')}"})
         return ("pass" if d.get("verdict") == "pass" else "reject"), tok, mic, {"files": d.get("files", [])}
 
@@ -229,16 +231,24 @@ class Run:
 
     def _implement_gemini(self, prompt):
         # Gemini CLI (free tier) in headless mode. It runs with auto-approval inside a credential-free environment
-        # on an isolated branch; edits outside ALLOWED_PATHS are reverted and fail the attempt.
-        p = subprocess.run(["gemini", "-m", CODE_MODEL, "-p", prompt, "--approval-mode", "yolo", "-o", "json"],
-                           cwd=ROOT, capture_output=True, text=True, timeout=2400, env=agent_env())
-        out = p.stdout + p.stderr
-        res = json_block(p.stdout[p.stdout.find("{"):]) if "{" in p.stdout else {}
-        tokens = 0
-        for m in ((res.get("stats") or {}).get("models") or {}).values():
-            t = m.get("tokens") or {}
-            tokens += int(t.get("total") or (t.get("prompt", 0) + t.get("candidates", 0)))
-        return p.returncode, out, tokens, 0, {"model": CODE_MODEL, "summary": str(res.get("response", ""))[:400]}
+        # on an isolated branch; edits outside ALLOWED_PATHS are reverted and fail the attempt. `.geminiignore`
+        # keeps generated and binary files out of its context; on a per-minute quota error we wait and retry.
+        files = ", ".join(self.plan_files[:12]) or "the files named in the plan"
+        focused = prompt + f"\nRead only what you need, starting with: {files}. Do not read package-lock.json, node_modules or generated files."
+        tokens, out, code, res = 0, "", 1, {}
+        for attempt in range(3):
+            p = subprocess.run(["gemini", "-m", CODE_MODEL, "-p", focused, "--approval-mode", "yolo", "-o", "json"],
+                               cwd=ROOT, capture_output=True, text=True, timeout=2400, env=agent_env())
+            out, code = p.stdout + p.stderr, p.returncode
+            res = json_block(p.stdout[p.stdout.find("{"):]) if "{" in p.stdout else {}
+            for m in ((res.get("stats") or {}).get("models") or {}).values():
+                t = m.get("tokens") or {}
+                tokens += int(t.get("total") or (t.get("prompt", 0) + t.get("candidates", 0)))
+            if code == 0 or not re.search(r"\b429\b|quota|RESOURCE_EXHAUSTED", out):
+                break
+            print(f"   quota hit on attempt {attempt + 1}; waiting 65 s")
+            time.sleep(65)
+        return code, out, tokens, 0, {"model": CODE_MODEL, "summary": str(res.get("response", ""))[:400]}
 
     def _revert_outside_allowed(self):
         _, st = sh("git status --porcelain")
