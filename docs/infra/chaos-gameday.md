@@ -21,3 +21,9 @@ Timeline, scenario 2 (UTC): 13:12:32 API scaled to 0 → 13:12:34 first 503 → 
 3. Rule-based fallback worked: the second page used the rules diagnosis when the AI call was not used, so a page is never blocked by the LLM.
 
 Blameless postmortem of the real overnight incident: [postmortem-01.md](postmortem-01.md). Runbooks: [RUNBOOKS.md](RUNBOOKS.md).
+
+## Dashboards during the drills
+Grafana on obs.docan.kz, prod, last 3 hours (Asia/Almaty). **RED:** both outages are the two ~90 % 5xx peaks for `docan.kz` at ~18:00 (first attempt, no alert) and ~18:13 (repeat, alert in 96 s); the API p95 by route stays under 40 ms outside them. **USE:** the "HPA replicas" panel shows desired prod replicas dropping 2 → 0 → 2 twice; node CPU stays below 1 core of 2; PgBouncer has no waiting clients.
+
+![RED dashboard during the drills](grafana-red-gameday.png)
+![USE dashboard during the drills](grafana-use-gameday.png)
