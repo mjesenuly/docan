@@ -11,6 +11,8 @@ const TIER = __ENV.TIER || 'custom';
 
 export const options = {
   discardResponseBodies: false,
+  // Keep the seller session cookie across iterations (k6 resets cookies per iteration by default).
+  noCookiesReset: true,
   scenarios: {
     users: {
       executor: 'ramping-arrival-rate',
@@ -45,12 +47,14 @@ export const options = {
 
 const tokens = [];
 let loggedIn = false;
+let reported = 0;
 
 export default function () {
   const roll = Math.random();
   const handle = pick(SHOPS);
   if (roll < 0.60) {                         // reader: page shell + shop data + a click
-    http.get(`${BASE}/${handle}`, { headers: LT, tags: { name: 'GET /:handle (html)' } });
+    const page = http.get(`${BASE}/${handle}`, { headers: LT, tags: { name: 'GET /:handle (html)' } });
+    if (page.status !== 200 && reported++ < 5) console.error(`html ${handle} -> ${page.status} ${String(page.body || '').slice(0, 120)}`);
     const shop = getShop(handle);
     if (shop && shop.products.length) click(handle, `product:${pick(shop.products).id}`);
   } else if (roll < 0.85) {                  // buyer: browse, then order
