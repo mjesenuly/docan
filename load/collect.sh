@@ -14,5 +14,7 @@ jq -n \
   --arg pgbouncer_waiting_max "$(q "max_over_time(sum(cnpg_pgbouncer_pools_cl_waiting{namespace=\"docan-dev\"})[$W:15s])")" \
   --arg api_replicas_max "$(q "max_over_time(sum(k8s_hpa_current_replicas{k8s_namespace_name=\"docan-dev\",k8s_hpa_name=\"docan-api\"})[$W:15s])")" \
   --arg ingress_rps_avg "$(q "sum(rate(nginx_ingress_controller_requests_total{host=\"dev.docan.kz\"}[$W]))")" \
+  --arg server_p95_ms "$(q "1000 * histogram_quantile(0.95, sum by (le) (rate(nginx_ingress_controller_request_duration_seconds_bucket{host=\"dev.docan.kz\"}[$W])))")" \
+  --arg server_p99_ms "$(q "1000 * histogram_quantile(0.99, sum by (le) (rate(nginx_ingress_controller_request_duration_seconds_bucket{host=\"dev.docan.kz\"}[$W])))")" \
   --arg ingress_5xx_rate "$(q "sum(rate(nginx_ingress_controller_requests_total{host=\"dev.docan.kz\",status=~\"5..\"}[$W]))")" \
   '$ARGS.named'
