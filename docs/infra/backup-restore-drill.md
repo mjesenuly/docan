@@ -32,7 +32,7 @@ Row counts, live vs restored (dev; dev holds load-test data):
 Integrity check: `order_numbers_unique=true`. **RTO** for the current data size: about 10 s from dump to a queryable database (backup 4–5 s + restore 4.4 s), plus pod start. **RPO:** up to 24 h (daily dump); point-in-time recovery would need CNPG WAL archiving to object storage, not configured on the single-node VPS.
 
 ## What the drill found (and fixed)
-1. **Daily backups had never succeeded.** The backup image was `postgresql:16`; the CNPG server is 17.5, and `pg_dump` refuses a newer server (`aborting because of server version mismatch`) → backup pods in CrashLoopBackOff. Found by run 50038106164 with the diagnostics added in PR #98; fixed by moving the backup and restore images to `postgresql:17`.
+1. **Daily backups had never succeeded.** The backup image was `postgresql:16`; the CNPG server is 17.5, and `pg_dump` refuses a newer server (`aborting because of server version mismatch`) → backup pods in CrashLoopBackOff. Found by run 50029615882 with the diagnostics added in PR #98; fixed by moving the backup and restore images to `postgresql:17`.
 2. **The first drill reported success while the backup had timed out** (run 50000649013): the workflow piped the output through `tee` without `pipefail`. Now the step uses `pipefail` and the script exits 1 with diagnostics.
 3. **Cleanup command was wrong** (`kubectl delete pod A job B` reads both as pods) → fixed in PR #103.
 
