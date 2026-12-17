@@ -1,0 +1,18 @@
+name: AI evals — live model (manual)
+# Runs the golden-set graders against the real model from inside the prod API pod (the key never leaves the cluster).
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: evals-live in docan-prod/docan-api
+        env: { SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}", HOST: "${{ secrets.DEPLOY_HOST }}" }
+        run: |
+          set -o pipefail
+          install -m 600 /dev/null ~/key
+          if printf '%s' "$SSH_KEY" | grep -q 'BEGIN OPENSSH'; then printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/key; else printf '%s' "$SSH_KEY" | tr -d '\r\n ' | base64 -d > ~/key; fi
+          mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/key deploy@"$HOST" 'KUBECONFIG=/home/deploy/.kube/config kubectl -n docan-prod exec deploy/docan-api -c api -- node dist/evals-live.js' | tee out.txt
+          { echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
