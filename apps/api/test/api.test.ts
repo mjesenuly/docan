@@ -5,6 +5,7 @@ import { setup, signup, teardown } from './helpers.js';
 import { handleNotify } from '../src/notify.js';
 import { mockTelegramOutbox } from '../src/lib/telegram.js';
 import { signStripePayload } from '../src/lib/stripe.js';
+import { flushClicks } from '../src/lib/clicks.js';
 
 let app: FastifyInstance; let deps: Deps; let alice: string; let bob: string; let productId: string;
 
@@ -180,7 +181,10 @@ describe('ai + clicks + stats', () => {
     const d = await app.inject({ method: 'POST', url: `/api/v1/me/products/${productId}/describe`, headers: { cookie: alice }, payload: {} });
     expect(d.json().text).toContain('Торт');
     expect((await app.inject({ method: 'POST', url: `/api/v1/me/products/${productId}/describe`, headers: { cookie: bob }, payload: {} })).statusCode).toBe(404);
-    await app.inject({ method: 'POST', url: '/api/v1/public/shops/alice_shop/clicks', payload: { target: `product:${productId}`, utmSource: 'instagram' } });
+    const c = await app.inject({ method: 'POST', url: '/api/v1/public/shops/alice_shop/clicks', payload: { target: `product:${productId}`, utmSource: 'instagram' } });
+    expect(c.statusCode).toBe(204);
+    // clicks are buffered in Redis and written by the worker in batches
+    expect(await flushClicks(deps.db, deps.redis)).toBe(1);
     const stats = await app.inject({ url: '/api/v1/me/stats', headers: { cookie: alice } });
     expect(stats.json().clicks7d).toBe(1);
   });

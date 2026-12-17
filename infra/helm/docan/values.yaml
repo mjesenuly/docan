@@ -24,7 +24,7 @@ api:
   replicas: 2
   resources: { requests: { cpu: 150m, memory: 192Mi }, limits: { cpu: "1", memory: 512Mi } }
   hpa: { min: 2, max: 6, cpu: 70 }
-  dbPoolMax: 10
+  dbPoolMax: 15
 worker:
   replicas: 1
   resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { cpu: 500m, memory: 256Mi } }

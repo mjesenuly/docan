@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { cached, shopKey } from '../lib/cache.js';
 import { createOrder, publicOrder, type OrderRow } from '../lib/orders.js';
+import { enqueueClick } from '../lib/clicks.js';
 import { FieldError, NON_BLANK, normalizeKzPhone } from '../lib/validate.js';
 import type { Deps } from '../app.js';
 
@@ -82,8 +83,7 @@ export async function publicRoutes(app: FastifyInstance, deps: Deps) {
     schema: { body: { type: 'object', required: ['target'], additionalProperties: false, properties: {
       target: { type: 'string', maxLength: 40 }, utmSource: { type: 'string', maxLength: 60 }, utmCampaign: { type: 'string', maxLength: 60 } } } },
   }, async (req, reply) => {
-    await db.query(`INSERT INTO click (seller_id, target, utm_source, utm_campaign) SELECT id, $2, $3, $4 FROM seller WHERE handle = $1`,
-      [req.params.handle.toLowerCase(), req.body.target, req.body.utmSource ?? null, req.body.utmCampaign ?? null]);
+    await enqueueClick(db, deps.redis, { handle: req.params.handle.toLowerCase(), target: req.body.target, utmSource: req.body.utmSource ?? null, utmCampaign: req.body.utmCampaign ?? null });
     return reply.code(204).send();
   });
 }
