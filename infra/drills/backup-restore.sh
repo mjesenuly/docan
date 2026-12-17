@@ -25,4 +25,5 @@ export NS MODE TS
 sed -e 's/${NS}/'"$NS"'/g' -e 's/${MODE}/'"$MODE"'/g' -e 's/${TS}/'"$TS"'/g' restore-pod.yaml | kubectl apply -f - >/dev/null
 kubectl -n "$NS" wait --for=jsonpath='{.status.phase}'=Succeeded "pod/drill-restore-$TS" --timeout=10m || true
 kubectl -n "$NS" logs "pod/drill-restore-$TS"
-kubectl -n "$NS" delete pod "drill-restore-$TS" job "drill-backup-$TS" --wait=false >/dev/null
+kubectl -n "$NS" delete pod "drill-restore-$TS" --wait=false >/dev/null || true
+kubectl -n "$NS" delete job "drill-backup-$TS" --wait=false >/dev/null || true
