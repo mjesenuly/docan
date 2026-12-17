@@ -1,9 +1,9 @@
 # Extends the default ruleset.
-# defa210: on-call test fixture image tag "docan-api:<sha>" matched generic-api-key (not a credential). Only reviewed false positives are allow-listed here.
+# defa210, c8fce38: on-call test fixture image tag "docan-api:<sha>" matched generic-api-key (not a credential). Only reviewed false positives are allow-listed here.
 [extend]
 useDefault = true
 
 [allowlist]
 description = "Reviewed false positives"
 # ae21d76: test fixture idempotency key 'tap-12345678' matched generic-api-key (not a credential; removed from the test since).
-commits = ["defa2100af36684a229cc7dc538524e46420e585", "ae21d7673eb9949cf9fe0e2e6531d6496ee302cc"]
+commits = ["c8fce382709efc48e24a21e8d3589fb4c6eec9b3", "defa2100af36684a229cc7dc538524e46420e585", "ae21d7673eb9949cf9fe0e2e6531d6496ee302cc"]

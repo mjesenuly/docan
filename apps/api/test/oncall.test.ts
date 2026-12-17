@@ -6,6 +6,8 @@ import { buildOncallApp } from '../src/oncall-app.js';
 import { gatherEvidence, ruleDiagnosis, type OncallSources } from '../src/lib/oncall.js';
 import { mockTelegramOutbox } from '../src/lib/telegram.js';
 
+const RELEASE = 'abcdef1234567';
+const IMAGE_REPO = 'ghcr.io/mjesenuly/docan-backend';
 const fake: OncallSources = {
   async prom(q) {
     if (q.includes('http_status_code=~"5..')) return [{ metric: { http_route: '/api/v1/public/shops/:handle/orders' }, value: [0, '2.5'] }];
@@ -14,7 +16,7 @@ const fake: OncallSources = {
     return [{ metric: {}, value: [0, '1.9'] }];
   },
   async loki() { return ['{"level":50,"msg":"connect ECONNREFUSED docan-pooler:5432"}']; },
-  async deployment() { return { image: ['ghcr.io/mjesenuly/docan-api', 'abcdef1234567'].join(':'), rolledOutAt: new Date(Date.now() - 5 * 60_000).toISOString() }; },
+  async deployment() { return { image: `${IMAGE_REPO}:${RELEASE}`, rolledOutAt: new Date(Date.now() - 5 * 60_000).toISOString() }; },
   async commit() { return { message: 'Change order query', files: ['apps/api/src/lib/orders.ts'] }; },
 };
 const alert = { status: 'firing', labels: { alertname: 'ProdHigh5xx' }, annotations: { summary: '5xx > 5 %' }, startsAt: new Date().toISOString(), values: { B: 12 } };
