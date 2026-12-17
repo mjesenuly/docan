@@ -132,7 +132,7 @@ S.append(slide(f"""
 S.append(slide(f"""
 <h2>Демо: одна главная фича</h2>
 <div class="grid2" style="align-items:center">
- <div><ol style="padding-left:40px"><li>Покупатель открывает <b>docan.kz/shop</b> с телефона</li><li>«Заказать» → имя, телефон → заказ №N</li><li>Продавцу в Telegram: карточка с «Принять / Отклонить»</li><li>«Принять» → у покупателя статус и кнопка оплаты</li><li>Оплата → продавцу «💳 оплачен»</li></ol></div>
+ <div><ol style="padding-left:40px"><li>Покупатель открывает <b>docan.kz/shop</b> с телефона</li><li>«Заказать» → имя, телефон → заказ №N</li><li>Продавцу в Telegram: карточка с «Принять / Отклонить»</li><li>«Принять» → у покупателя статус и кнопка оплаты</li><li>Покупатель платит через Kaspi → продавец жмёт «Оплачено (Kaspi)»</li><li>У покупателя сам обновляется статус: «Заказ оплачен»</li></ol></div>
  <div class="card" style="text-align:center"><span class="tag">живое демо</span><p style="margin-top:28px" class="muted">Запасной план: запись экрана demo.mp4</p></div>
 </div>""", "dark", part="3 · Демо"))
 
