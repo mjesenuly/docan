@@ -3,7 +3,14 @@ import { CircuitBreaker, fetchJson, guarded } from './resilience.js';
 import type { Config } from '../config.js';
 
 export interface CheckoutInput { orderToken: string; title: string; amountKzt: number; idempotencyKey: string }
-export interface StripeClient { createCheckout(input: CheckoutInput): Promise<{ id: string; url: string }> }
+export interface StripeClient {
+  createCheckout(input: CheckoutInput): Promise<{ id: string; url: string }>;
+  /** Closes an unpaid Checkout session so it can no longer be paid (#105). */
+  expireCheckout(sessionId: string): Promise<void>;
+}
+
+/** Sessions expired in mock mode (tests). */
+export const mockExpiredCheckouts: string[] = [];
 
 export const stripeBreaker = new CircuitBreaker('stripe', { failureThreshold: 5, resetAfterMs: 30_000 });
 
@@ -13,6 +20,7 @@ export function createStripe(cfg: Config): StripeClient {
       async createCheckout(i) {
         return { id: `cs_mock_${i.orderToken}`, url: `${cfg.publicWebUrl}/order/${i.orderToken}?mock_paid=1` };
       },
+      async expireCheckout(id) { mockExpiredCheckouts.push(id); },
     };
   }
   return {
@@ -46,6 +54,15 @@ export function createStripe(cfg: Config): StripeClient {
           timeoutMs: 8_000,
         }),
       );
+    },
+    expireCheckout(sessionId) {
+      return guarded(stripeBreaker, () =>
+        fetchJson<unknown>(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/expire`, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${cfg.stripeSecretKey}`, 'idempotency-key': `expire-${sessionId}` },
+          timeoutMs: 8_000,
+        }),
+      ).then(() => undefined);
     },
   };
 }

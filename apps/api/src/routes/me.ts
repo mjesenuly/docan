@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { requireSeller } from '../lib/auth.js';
 import { shopKey } from '../lib/cache.js';
 import { decideOrder, type SellerOrderStatus } from '../lib/orders.js';
+import { expireOpenCheckouts } from '../lib/checkout-close.js';
 import { KASPI_LINK, NON_BLANK } from '../lib/validate.js';
 import type { Deps } from '../app.js';
 
@@ -88,6 +89,7 @@ export async function meRoutes(app: FastifyInstance, deps: Deps) {
   }, async (req, reply) => {
     const res = await decideOrder(db, req.sellerId!, req.params.id, req.body.status);
     if ('error' in res) return reply.code(res.error === 'not_found' ? 404 : 409).send({ error: res.error });
+    if (res.order.status === 'paid' || res.order.status === 'cancelled') await expireOpenCheckouts(deps, res.order.id, req.log);
     return { id: res.order.id, number: res.order.number, status: res.order.status };
   });
 

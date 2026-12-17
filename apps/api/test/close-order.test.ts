@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Deps } from '../src/app.js';
 import { setup, signup, teardown } from './helpers.js';
 import { mockTelegramOutbox } from '../src/lib/telegram.js';
-import { signStripePayload } from '../src/lib/stripe.js';
+import { mockExpiredCheckouts, signStripePayload } from '../src/lib/stripe.js';
 
 let app: FastifyInstance; let deps: Deps; let erin: string; let frank: string; let productId: string;
 
@@ -71,5 +71,17 @@ describe('#96 seller closes an accepted order', () => {
     await sendTg({ update_id: 9004, callback_query: { id: 'c3', data: `paid:${o.id}`, message: { chat: { id: 4242 }, message_id: 5, text: 'Новый заказ' } } });
     expect(await publicStatus(o.token)).toBe('paid');
     expect(mockTelegramOutbox.at(-1)?.buttons ?? []).toEqual([]);
+  });
+
+  it('regression: closing an order expires its open card checkout so the buyer cannot pay twice', async () => {
+    for (const [status, via] of [['paid', 'dashboard'], ['cancelled', 'dashboard']] as const) {
+      const o = await newOrder();
+      await setStatus(o.id, 'accepted');
+      expect((await app.inject({ method: 'POST', url: `/api/v1/public/orders/${o.token}/checkout` })).statusCode).toBe(200);
+      await setStatus(o.id, status);
+      expect(mockExpiredCheckouts, via).toContain(`cs_mock_${o.token}`);
+      const p = await deps.db.query('SELECT status FROM payment WHERE stripe_session_id = $1', [`cs_mock_${o.token}`]);
+      expect(p.rows[0]?.status).toBe('expired');
+    }
   });
 });
