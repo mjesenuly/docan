@@ -1,18 +1,25 @@
-# Interview guide for engineering voice meetings
+# Mom Test interview guide — Instagram sellers (Docan)
 
-Interview people who attend engineering voice meetings and use GitHub Issues for the resulting work. Divide fifteen interviews across the four interviewers (4, 4, 4, 3). Assign anonymized participant IDs.
+Who: people who **themselves** sell through Instagram in Kazakhstan. Friends, family and classmates count only if they actually sell. Target: 15 interviews. Format: call, voice notes or written chat; 10–15 minutes. Say at the start: answers are used anonymously in a student project.
 
-1. Walk me through your most recent engineering voice meeting. What decisions came out of it?
-2. Choose one decision. What happened between the call ending and the work appearing in your tracker? Who handled it?
-3. When did the issue appear? What did someone have to write, correct, or look up? How can you check those times?
-4. When did a decision last get lost, deferred, duplicated or assigned to the wrong person? What happened afterwards?
-5. Which tools do you use today, who chose them and what do you spend?
-6. Tell me about the last time your team changed meeting tools or granted a GitHub integration access. Who approved it?
+Rules: talk about their past behaviour, not our idea. No "would you use / pay for…". Do not mention Docan before question 7. Ask one follow-up on the most concrete answer.
 
-After documenting past behavior, invite a concrete next step: a dated pilot on a real meeting, or an introduction to the workflow owner. Record the outcome including a refusal. Ask permission before handling recordings. Store only anonymized observations in the public repo.
+## Questions
+1. What do you sell, and for how long?
+2. Roughly how many orders a week?
+3. Walk me through your **last** order: from the buyer's first message to getting the money. Where did they write? How did you know they paid? How did you deliver?
+4. What in that took the most time or annoyed you most?
+5. When did an order last get lost, a buyer not pay, or you mix something up? What happened?
+6. What do you use for orders now (spreadsheet, Taplink, website, WhatsApp Business…)? Do you pay for anything? How much a month?
+7. Did you try something else and stop? Why?
 
-## Manual pilot
-With five genuine users, manually draft issues from consented meetings. For each draft include the timestamp, proposed repository, title and a proposed owner only where supported. Have the reviewer accept, edit or dismiss it. Count missed commitments and incorrect suggestions, time the review, and check whether an issue was actually published. A meeting with zero commitments should produce zero drafts.
+## Follow-ups
+- Short answer → "How exactly did it go last time?"
+- "It happens" → "When was the last time? What did it cost in money or time?"
+- Names a tool → "How much does it cost and why that one?"
 
-## Decision rule
-Before interviewing, propose continuing if at least six of fifteen independently describe a recent costly handoff and three make a concrete commitment. Record room-switching friction and repository-access objections separately. Revisit the product if the evidence misses either threshold.
+## Commitment (after all questions)
+Show docan.kz once and ask: "Shall I help you open your shop for free right now?" Record the answer as is: opened / later / no. Compliments are recorded as zero signal.
+
+## Recording
+One anonymized row per interview in [cusdev-log.md](cusdev-log.md): participant ID (P01…), what they sell and volume, last order story, pain in their words, current tools and spend, commitment. No names, handles, phones or screenshots in the repository; raw notes stay with the interviewer.

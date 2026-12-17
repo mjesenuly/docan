@@ -1,8 +1,8 @@
-# Customer interview log
+# Customer interview log (anonymized)
 
-No interviews are recorded in this log yet. Add one anonymized entry per completed interview.
+Guide: [cusdev-script.md](cusdev-script.md). One row per **completed** interview with a real seller. No names, Instagram handles, phones, shop addresses or screenshots; raw notes stay with the interviewer.
 
-| Participant and interviewer | Date and qualifying role | Past meeting and exact anonymized quote | Existing workaround | Time/cost and supporting basis | Current spend | Commitment and follow-up date |
-|---|---|---|---|---|---|---|
+| ID | Date · channel · how found | Sells · orders/week | Last order (their story) | Main pain (anonymized quote) | Last lost order / unpaid | Current tools · spend | Commitment |
+|---|---|---|---|---|---|---|---|
 
-Track booked calls separately from completed interviews. Keep contact information and raw recordings outside this public repository.
+_No completed interviews recorded yet._

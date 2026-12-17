@@ -5,7 +5,7 @@ Date: 16 December 2026. Decision owners: whole team. Track changes from **Track 
 ## What we tried first
 Recorded voice triage that turns spoken commitments into approved GitHub Issues (see PRD history, issues #1–#14).
 
-## Why we killed it (kill criteria from office-hours.md)
+## Why we killed it (kill criteria from [pre-pivot/office-hours.md](pre-pivot/office-hours.md))
 | Kill criterion (set before building) | Evidence on 16 Dec | Result |
 |---|---|---|
 | Buyer demand must be shown by direct interviews | 0 interviews logged in `cusdev-log.md` | Not met |
